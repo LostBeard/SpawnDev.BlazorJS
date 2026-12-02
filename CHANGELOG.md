@@ -1,5 +1,19 @@
 ﻿# Changelog
 
+## 3.5.33 - 2026-12-02
+
+Parallel of SpawnDev.SpawnJS 3.0.13. Final run on the released code: the demo's unit test table green in Chromium and Firefox
+(3 new ArrayGenericTests rows; red-checked by removing the negative-start guard).
+
+- **`Array<T>` enumerates in ONE interop call.** `GetEnumerator` reads a snapshot via `ToArray()` when enumeration starts;
+  it used to make one `GetItem(i)` interop call per element (plus a `Length` read per step). The indexer, `GetItem` and `At`
+  still read live.
+- **Ranged `ToArray(start, count)` / `ToList(start, count)` on `Array<T>` and `Array.ToArray<T>(start, count)` are one JS
+  `slice()` call** instead of one `at(i)` call per element (SpawnJS measured 70x for 2,000 ints; here every per-element call
+  also paid a JSON round trip). Behaviour change at the edges: a negative `start` or `count` now throws
+  `ArgumentOutOfRangeException` (it used to read from the end via `at()`), and a range past the end returns only the
+  elements that exist (it used to pad with `default`).
+
 ## 3.5.32 - 2026-11-16
 
 Released to nuget.org: 3.5.32-local.1 below. Final run on the released code: the demo's unit test table (88 rows) green in

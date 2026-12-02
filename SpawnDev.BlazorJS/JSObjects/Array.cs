@@ -33,17 +33,29 @@ namespace SpawnDev.BlazorJS.JSObjects
         /// <summary>
         /// Returns the array as a .Net Array
         /// </summary>
-        /// <param name="start"></param>
-        /// <param name="count"></param>
+        /// <param name="start">Zero-based index of the first element. Must not be negative.</param>
+        /// <param name="count">The number of elements to read. Must not be negative. A range that runs past the end returns only the elements that exist.</param>
         /// <returns></returns>
-        public T[] ToArray<T>(int start, int count) => Enumerable.Range(start, count).Select(i => At<T>(i)).ToArray();
+        /// <remarks>One interop call: the range is taken with JS slice() and returned as a single array, not read element by element.</remarks>
+        public T[] ToArray<T>(int start, int count) => JSRef!.Call<T[]>("slice", start, SliceEnd(start, count));
         /// <summary>
         /// Returns the array as a .Net List
         /// </summary>
-        /// <param name="start"></param>
-        /// <param name="count"></param>
+        /// <param name="start">Zero-based index of the first element. Must not be negative.</param>
+        /// <param name="count">The number of elements to read. Must not be negative. A range that runs past the end returns only the elements that exist.</param>
         /// <returns></returns>
-        public List<T> ToList<T>(int start, int count) => Enumerable.Range(start, count).Select(i => At<T>(i)).ToList();
+        /// <remarks>One interop call: the range is taken with JS slice() and returned as a single array, not read element by element.</remarks>
+        public List<T> ToList<T>(int start, int count) => ToArray<T>(start, count).ToList();
+        /// <summary>
+        /// Validates a (start, count) range and returns the exclusive end index for JS slice(). JS slice() reads a
+        /// negative index from the end of the array, so negative arguments are rejected here rather than passed through.
+        /// </summary>
+        protected static int SliceEnd(int start, int count)
+        {
+            if (start < 0) throw new ArgumentOutOfRangeException(nameof(start), start, "must not be negative");
+            if (count < 0) throw new ArgumentOutOfRangeException(nameof(count), count, "must not be negative");
+            return (int)Math.Min((long)start + count, int.MaxValue);
+        }
         #endregion
         /// <summary>
         /// Returns true if the argument is an array, or false otherwise.
@@ -413,8 +425,11 @@ namespace SpawnDev.BlazorJS.JSObjects
     public class Array<TArrayItem> : Array, IEnumerable<TArrayItem>
     {
         #region IEnumerable
-        /// <inheritdoc/>
-        public IEnumerator<TArrayItem> GetEnumerator() => new SimpleEnumerator<TArrayItem>((i) => GetItem(i), () => Length);
+        /// <summary>
+        /// Enumerates a snapshot of the array, read in one interop call when enumeration starts (the same as iterating <see cref="ToArray()"/>).
+        /// Was one interop call per element.
+        /// </summary>
+        public IEnumerator<TArrayItem> GetEnumerator() => ((IEnumerable<TArrayItem>)ToArray()).GetEnumerator();
         /// <inheritdoc/>
         IEnumerator IEnumerable.GetEnumerator() => GetEnumerator();
         #endregion
@@ -451,17 +466,19 @@ namespace SpawnDev.BlazorJS.JSObjects
         /// <summary>
         /// Returns the array as a .Net Array
         /// </summary>
-        /// <param name="start"></param>
-        /// <param name="count"></param>
+        /// <param name="start">Zero-based index of the first element. Must not be negative.</param>
+        /// <param name="count">The number of elements to read. Must not be negative. A range that runs past the end returns only the elements that exist.</param>
         /// <returns></returns>
-        public TArrayItem[] ToArray(int start, int count) => Enumerable.Range(start, count).Select(i => At(i)).ToArray();
+        /// <remarks>One interop call: the range is taken with JS slice() and returned as a single array, not read element by element.</remarks>
+        public TArrayItem[] ToArray(int start, int count) => JSRef!.Call<TArrayItem[]>("slice", start, SliceEnd(start, count));
         /// <summary>
         /// Returns the array as a .Net List
         /// </summary>
-        /// <param name="start"></param>
-        /// <param name="count"></param>
+        /// <param name="start">Zero-based index of the first element. Must not be negative.</param>
+        /// <param name="count">The number of elements to read. Must not be negative. A range that runs past the end returns only the elements that exist.</param>
         /// <returns></returns>
-        public List<TArrayItem> ToList(int start, int count) => Enumerable.Range(start, count).Select(i => At(i)).ToList();
+        /// <remarks>One interop call: the range is taken with JS slice() and returned as a single array, not read element by element.</remarks>
+        public List<TArrayItem> ToList(int start, int count) => ToArray(start, count).ToList();
         #endregion
         /// <summary>
         /// Returns the array item at the given index
