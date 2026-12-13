@@ -1,5 +1,5 @@
 ﻿# Changelog
-
+
 ## 3.5.34 - 2026-12-13
 
 Security release, no code change. Final run on the released code: the demo's unit test table green in Chromium and Firefox.
