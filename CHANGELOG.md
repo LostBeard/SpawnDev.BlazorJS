@@ -1,4 +1,12 @@
 ﻿# Changelog
+
+## 3.5.34 - 2026-12-13
+
+Security release, no code change. Final run on the released code: the demo's unit test table green in Chromium and Firefox.
+
+- **net10.0: Microsoft.AspNetCore.Components.WebAssembly 10.0.0 -> 10.0.16.** It brings Microsoft.Extensions.Validation
+  (via Components.Forms), vulnerable below 10.0.16 (CVE-2026-136568 / GHSA-rqwp-67g9-2w53, ASP.NET Core denial of service;
+  NU1903). net8.0 / net9.0 are not affected (Extensions.Validation is new in 10) and keep 8.0.19 / 9.0.8.
 
 ## 3.5.33 - 2026-12-02
 
