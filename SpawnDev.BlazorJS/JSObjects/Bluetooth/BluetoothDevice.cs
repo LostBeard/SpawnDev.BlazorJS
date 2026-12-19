@@ -34,6 +34,10 @@ namespace SpawnDev.BlazorJS.JSObjects
         /// <returns></returns>
         public Task WatchAdvertisements(WatchAdvertisementsOptions? options = null) => options == null ? JSRef!.CallVoidAsync("watchAdvertisements") : JSRef!.CallVoidAsync("watchAdvertisements", options);
         /// <summary>
+        /// True while this device's advertisements are being watched (watchAdvertisements() resolved and the watch has not been aborted).
+        /// </summary>
+        public bool WatchingAdvertisements => JSRef!.Get<bool>("watchingAdvertisements");
+        /// <summary>
         /// Fired on a device when an active GATT connection is lost.
         /// </summary>
         public ActionEvent<Event> OnGATTServerDisconnected { get => new ActionEvent<Event>("gattserverdisconnected", AddEventListener, RemoveEventListener); set { } }

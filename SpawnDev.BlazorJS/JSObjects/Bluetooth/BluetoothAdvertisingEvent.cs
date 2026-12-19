@@ -22,6 +22,22 @@ namespace SpawnDev.BlazorJS.JSObjects
         /// </summary>
         public float TxPower => JSRef!.Get<float>("txPower");
         /// <summary>
+        /// The RSSI of the advertisement in dBm, or null when the advertisement did not provide one (the RSSI property reads that as 0).
+        /// </summary>
+        public sbyte? RSSIOrNull => JSRef!.Get<sbyte?>("rssi");
+        /// <summary>
+        /// The advertised transmit power in dBm, or null when the advertisement did not include it (the TxPower property reads that as 0).
+        /// </summary>
+        public sbyte? TxPowerOrNull => JSRef!.Get<sbyte?>("txPower");
+        /// <summary>
+        /// The local name of the device from the advertisement, or null when it was not included.
+        /// </summary>
+        public string? Name => JSRef!.Get<string?>("name");
+        /// <summary>
+        /// The GAP Appearance value from the advertisement, or null when it was not included.
+        /// </summary>
+        public ushort? Appearance => JSRef!.Get<ushort?>("appearance");
+        /// <summary>
         /// uuids
         /// </summary>
         public string[] UUIDS => JSRef!.Get<string[]>("uuids");

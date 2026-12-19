@@ -24,9 +24,9 @@ namespace SpawnDev.BlazorJS.JSObjects
         /// <returns></returns>
         public Task<bool> GetAvailability() => JSRef!.CallApplyAsync<bool>("getAvailability");
         /// <summary>
-        /// Returns a Promise to a BluetoothDevice object with the specified options.
+        /// Calls requestDevice() with NO options. Browsers reject that with a TypeError: the options must contain filters, or acceptAllDevices
+        /// set to true (not both). Use <see cref="RequestDevice(BluetoothDeviceOptions)"/>.
         /// </summary>
-        /// <returns></returns>
         public Task<BluetoothDevice> RequestDevice() => JSRef!.CallAsync<BluetoothDevice>("requestDevice");
         /// <summary>
         /// Returns a Promise to a BluetoothDevice object with the specified options.
@@ -38,6 +38,10 @@ namespace SpawnDev.BlazorJS.JSObjects
         /// </summary>
         /// <returns></returns>
         public Task<Array<BluetoothDevice>> GetDevices() => JSRef!.CallAsync<Array<BluetoothDevice>>("getDevices");
+        /// <summary>
+        /// Fired when the availability of a Bluetooth adapter changes (a ValueEvent: its "value" property is the new availability, true or false).
+        /// </summary>
+        public ActionEvent<Event> OnAvailabilityChanged { get => new ActionEvent<Event>("availabilitychanged", AddEventListener, RemoveEventListener); set { } }
         #endregion
     }
 }

@@ -37,10 +37,27 @@ namespace SpawnDev.BlazorJS.JSObjects
         /// <returns></returns>
         public Task<BluetoothRemoteGATTDescriptor> GetDescriptor(string bluetoothDescriptorUUID) => JSRef!.CallAsync<BluetoothRemoteGATTDescriptor>("getDescriptor", bluetoothDescriptorUUID);
         /// <summary>
-        /// Returns a Promise that resolves to an Array of all BluetoothRemoteGATTDescriptor objects for a given descriptor UUID.
+        /// Returns a Promise to the first descriptor of this characteristic for the given numeric descriptor UUID alias.
         /// </summary>
-        /// <returns></returns>
+        /// <param name="bluetoothDescriptorUUID">Numeric 16- or 32-bit UUID alias (e.g. 0x180F), passed to JS as a number.</param>
+        public Task<BluetoothRemoteGATTDescriptor> GetDescriptor(uint bluetoothDescriptorUUID) => JSRef!.CallAsync<BluetoothRemoteGATTDescriptor>("getDescriptor", bluetoothDescriptorUUID);
+        /// <summary>
+        /// Returns a Promise to an Array of ALL descriptors of this characteristic that this origin may access (browser permissions and the
+        /// Web Bluetooth blocklist still apply). Calls getDescriptors() with no argument.
+        /// </summary>
+        /// <returns>A Promise that resolves to every accessible BluetoothRemoteGATTDescriptor of this characteristic.</returns>
         public Task<BluetoothRemoteGATTDescriptor[]> GetDescriptors() => JSRef!.CallAsync<BluetoothRemoteGATTDescriptor[]>("getDescriptors");
+        /// <summary>
+        /// Returns a Promise to an Array of all descriptors of this characteristic that MATCH the given descriptor UUID.
+        /// </summary>
+        /// <param name="bluetoothDescriptorUUID">A 128-bit UUID string, a 16- or 32-bit alias as a string, or a GATT assigned descriptor name.</param>
+        /// <returns>A Promise that resolves to the matching BluetoothRemoteGATTDescriptor objects.</returns>
+        public Task<BluetoothRemoteGATTDescriptor[]> GetDescriptors(string bluetoothDescriptorUUID) => JSRef!.CallAsync<BluetoothRemoteGATTDescriptor[]>("getDescriptors", bluetoothDescriptorUUID);
+        /// <summary>
+        /// Returns a Promise to an Array of all descriptors of this characteristic that MATCH the given numeric descriptor UUID alias.
+        /// </summary>
+        /// <param name="bluetoothDescriptorUUID">Numeric 16- or 32-bit UUID alias (e.g. 0x180F), passed to JS as a number.</param>
+        public Task<BluetoothRemoteGATTDescriptor[]> GetDescriptors(uint bluetoothDescriptorUUID) => JSRef!.CallAsync<BluetoothRemoteGATTDescriptor[]>("getDescriptors", bluetoothDescriptorUUID);
         /// <summary>
         /// The BluetoothRemoteGATTCharacteristic.readValue() method returns a Promise that resolves to a DataView holding a duplicate of the value property if it is available and supported. Otherwise it throws an error.
         /// </summary>

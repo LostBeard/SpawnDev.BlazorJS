@@ -31,5 +31,20 @@
         /// <param name="name">A string containing the name of the service.</param>
         /// <returns>A 128-bit UUID.</returns>
         public static string GetService(string name) => JS.Call<string>("BluetoothUUID.getService", name);
+        /// <summary>
+        /// Returns the 128-bit UUID string for a numeric 16- or 32-bit service UUID alias.
+        /// </summary>
+        /// <param name="alias">Numeric 16- or 32-bit UUID alias (e.g. 0x180F), passed to JS as a number.</param>
+        public static string GetService(uint alias) => JS.Call<string>("BluetoothUUID.getService", alias);
+        /// <summary>
+        /// Returns the 128-bit UUID string for a numeric 16- or 32-bit characteristic UUID alias.
+        /// </summary>
+        /// <param name="alias">Numeric 16- or 32-bit UUID alias (e.g. 0x180F), passed to JS as a number.</param>
+        public static string GetCharacteristic(uint alias) => JS.Call<string>("BluetoothUUID.getCharacteristic", alias);
+        /// <summary>
+        /// Returns the 128-bit UUID string for a numeric 16- or 32-bit descriptor UUID alias.
+        /// </summary>
+        /// <param name="alias">Numeric 16- or 32-bit UUID alias (e.g. 0x180F), passed to JS as a number.</param>
+        public static string GetDescriptor(uint alias) => JS.Call<string>("BluetoothUUID.getDescriptor", alias);
     }
 }

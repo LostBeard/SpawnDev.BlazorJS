@@ -1,5 +1,24 @@
 ﻿# Changelog
 
+## 3.5.35 - unreleased
+
+Parallel of SpawnDev.SpawnJS 3.0.16. The demo's unit test table green in Chromium (5 new BluetoothOverloadTests rows).
+
+- **Web Bluetooth discovery overloads (the Web Bluetooth draft makes the UUID optional; MDN shows one form only).** New:
+  `BluetoothRemoteGATTServer.GetPrimaryServices()`, `BluetoothRemoteGATTService.GetCharacteristics()` (no UUID: every accessible entry,
+  called with ZERO JS arguments) and `BluetoothRemoteGATTCharacteristic.GetDescriptors(string)` (all matches for a UUID). Reported by the
+  TagLink app, which had to call the JS methods directly.
+- **Numeric UUID aliases:** `uint` overloads (passed to JS as a number, e.g. `0x180Fu`) of `GetPrimaryService(s)`, `GetCharacteristic(s)`,
+  `GetDescriptor(s)` and `BluetoothUUID.GetService` / `GetCharacteristic` / `GetDescriptor`.
+- **Included services:** `BluetoothRemoteGATTService.GetIncludedService(uuid)` and `GetIncludedServices()` / `(uuid)` (browser support varies).
+- **Advertisements:** `BluetoothDevice.WatchingAdvertisements`; `BluetoothAdvertisingEvent.Name`, `Appearance`, and `RSSIOrNull` /
+  `TxPowerOrNull` (null when the advertisement has no reading; `RSSI` / `TxPower` read that as 0, unchanged).
+- **`Bluetooth.OnAvailabilityChanged`**, and the docs of the parameterless `Bluetooth.RequestDevice()` now say browsers reject it with a
+  TypeError (filters, or acceptAllDevices: true, are required).
+- Tests: BluetoothOverloadTests (a JS stub records each call's method, argument count and first argument: zero arguments for the
+  enumerating forms, one unchanged string or number for the filtered ones; typed arrays of results; a rejected promise reaches the caller).
+  Red check: passing null in `GetPrimaryServices()` fails it (`n: 1`, expected 0).
+
 ## 3.5.34 - 2026-12-13
 
 Security release, no code change. Final run on the released code: the demo's unit test table green in Chromium and Firefox.
