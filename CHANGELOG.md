@@ -1,6 +1,6 @@
 ﻿# Changelog
 
-## 3.5.35 - unreleased
+## 3.5.35 - 2026-12-18
 
 Parallel of SpawnDev.SpawnJS 3.0.16. The demo's unit test table green in Chromium (6 new BluetoothOverloadTests rows).
 
