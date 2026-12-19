@@ -2,7 +2,7 @@
 
 ## 3.5.35 - 2026-12-18
 
-Parallel of SpawnDev.SpawnJS 3.0.16. The demo's unit test table green in Chromium (6 new BluetoothOverloadTests rows).
+Parallel of SpawnDev.SpawnJS 3.0.16. The demo's unit test table green in Chromium and Firefox (7 new BluetoothOverloadTests rows; the BluetoothUUID one skips in Firefox).
 
 - **Web Bluetooth discovery overloads (the Web Bluetooth draft makes the UUID optional; MDN shows one form only).** New:
   `BluetoothRemoteGATTServer.GetPrimaryServices()`, `BluetoothRemoteGATTService.GetCharacteristics()` (no UUID: every accessible entry,
@@ -20,7 +20,8 @@ Parallel of SpawnDev.SpawnJS 3.0.16. The demo's unit test table green in Chromiu
   TypeError (filters, or acceptAllDevices: true, are required).
 - Tests: BluetoothOverloadTests (a JS stub records each call's method, argument count and first argument: zero arguments for the
   enumerating forms, one unchanged string or number for the filtered ones; typed arrays of results; a rejected promise reaches the caller;
-  `RequestDevice` options reach JS with `dataPrefix` / `mask` as Uint8Arrays, for manufacturer and service data filters).
+  `RequestDevice` options reach JS with `dataPrefix` / `mask` as Uint8Arrays, for manufacturer and service data filters; the numeric
+  `BluetoothUUID` lookups, skipped where the browser has no Web Bluetooth, e.g. Firefox).
   Red check: passing null in `GetPrimaryServices()` fails it (`n: 1`, expected 0).
 
 ## 3.5.34 - 2026-12-13
