@@ -19,7 +19,7 @@ namespace SpawnDev.BlazorJS.JSObjects
         public IEnumerable<BluetoothDeviceFilter>? ExclusionFilters { get; set; }
         /// <summary>
         /// An array of optional service identifiers.<br/>
-        /// The identifiers take the same values as the elements of the services array (a GATT service name, service UUID, or UUID short 16-bit or 32-bit form).
+        /// The identifiers take the same values as the elements of the services array (a GATT service name, service UUID, or UUID short 16-bit or 32-bit form). A numeric 16- or 32-bit alias (0x180F) must be given as its full UUID string: BluetoothUUID.GetService(0x180Fu) (the browser does not accept "0x180F").
         /// </summary>
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         public IEnumerable<string>? OptionalServices { get; set; }
