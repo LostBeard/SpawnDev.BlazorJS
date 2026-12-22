@@ -1,5 +1,11 @@
 ﻿# Changelog
 
+## 3.5.36 - unreleased
+
+- **Fix: `TypedArray.Write` / `Read` with a range outside the array** (a negative offset, or more elements than the .NET array has from `srcOffset` on)
+  throw `IndexOutOfRangeException`, as documented by the code. The exception was created but not thrown; such a call failed later with another exception
+  (`ArgumentOutOfRangeException` or a JS `RangeError`). Parallel of SpawnDev.SpawnJS 3.0.17. Test `TypedArrayRangesOutsideThrowTest`.
+
 ## 3.5.35 - 2026-12-18
 
 Parallel of SpawnDev.SpawnJS 3.0.16. The demo's unit test table green in Chromium and Firefox (7 new BluetoothOverloadTests rows; the BluetoothUUID one skips in Firefox).
