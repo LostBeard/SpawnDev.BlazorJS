@@ -21,9 +21,13 @@ jobs:
           echo '{"sdk":{"version":"${{ matrix.version }}.100","rollForward":"latestFeature"}}' > global.json; dotnet --version
           dotnet workload install wasm-tools
           sed -i 's/>net10.0</>net${{ matrix.version }}</' repro.csproj; grep TargetFramework repro.csproj
-          dotnet build -c Release --nologo -v q -clp:ErrorsOnly
-      - run: node bin/Release/net${{ matrix.version }}/browser-wasm/AppBundle/main.mjs || true
-      - run: VERBOSE='Program:<<Main>$>g__ThrowBefore|0_4' node bin/Release/net${{ matrix.version }}/browser-wasm/AppBundle/main.mjs > verbose.txt 2>&1 || true; wc -l verbose.txt; cat verbose.txt | head -600
+          dotnet build -c Release --nologo -v q -clp:ErrorsOnly || dotnet build -c Release --nologo -v q -clp:ErrorsOnly -p:UseMonoRuntime=true
+      - run: |
+          cd bin/Release/net${{ matrix.version }}/browser-wasm/AppBundle
+          echo "== as it is"; node main.mjs || true
+          echo "== without SSA"; INTERP=-ssa node main.mjs || true
+          echo "== without the interpreter's tiering"; INTERP=-tiering node main.mjs || true
+          for m in ThrowBefore FromSpan; do VERBOSE="Cases:$m" node main.mjs > v-$m.txt 2>&1 || true; echo "== listing of $m"; head -400 v-$m.txt; done
   scan:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
@@ -37,5 +41,8 @@ jobs:
           dotnet build refs.csproj -c Release -o out --nologo -v q -clp:ErrorsOnly
           mkdir pack && cd pack && v=$(curl -s https://api.nuget.org/v3-flatcontainer/microsoft.netcore.app.runtime.mono.browser-wasm/index.json | grep -o '"10\.0\.[0-9]*"' | tail -1 | tr -d '"'); echo "runtime pack $v"
           curl -sLo p.zip https://api.nuget.org/v3-flatcontainer/microsoft.netcore.app.runtime.mono.browser-wasm/$v/microsoft.netcore.app.runtime.mono.browser-wasm.$v.nupkg && unzip -q p.zip
+      - run: |
+          cp -r ../repro /tmp/repro && cd /tmp/repro && echo '<Project />' > Directory.Build.props && sed -i '/RuntimeIdentifier\|WasmMainJSPath/d' repro.csproj && dotnet build -c Release -o /tmp/control --nologo -v q -clp:ErrorsOnly
+          cd - && dotnet run --file scan.cs -- /tmp/control/repro.dll
       - run: dotnet run --file scan.cs -- pack/runtimes
       - run: dotnet run --file scan.cs -- out
