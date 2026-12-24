@@ -10,7 +10,7 @@
   Test `CallableObjectWithReplacedPrototypeTest`.
 - **`GPUAdapterInfo.IsFallbackAdapter`, and `GPUAdapter.IsFallbackAdapter` works in current browsers.** The specification moved the property from the adapter
   to its info; the adapter's property reads both places. Test `GPUAdapterIsFallbackAdapterTest`.
-- **Fix: in Safari a view of a part of a buffer stored the whole buffer.** Safari's `FileSystemWritableFileStream.write` writes all bytes under a typed array or `DataView`.
+- **Fix: in Safari a view of a part of a buffer stored the whole buffer** ([WebKit bug 302733](https://bugs.webkit.org/show_bug.cgi?id=302733), [test page](https://github.com/LostBeard/safari-opfs-view-write)). Safari's `FileSystemWritableFileStream.write` writes all bytes under a typed array or `DataView`.
   `FileSystemWritableFileStream.Write` and `FileSystemHandleWritableStream` hand such a view over as a copy of its own bytes now. The latter wrote .NET bytes as a view of the
   program's memory, so all of that memory went into the file. Whoever calls `GetWriter()` on such a stream has to do that themselves. Parallel of SpawnDev.SpawnJS 3.0.20
   (found by Lore). Test `WritingAPartOfABufferWritesThatPartOnlyTest`. Files that were written wrong stay wrong: delete them, or write them again. `ReadableStream.PipeTo` into a file does not go

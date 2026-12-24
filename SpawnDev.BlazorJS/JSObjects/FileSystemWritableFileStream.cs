@@ -19,6 +19,8 @@ namespace SpawnDev.BlazorJS.JSObjects
         /// </summary>
         internal static ArrayBuffer? OwnBytes(JSObject view)
         {
+            // WORKAROUND: https://bugs.webkit.org/show_bug.cgi?id=302733, test page and list of the affected writes: https://github.com/LostBeard/safari-opfs-view-write
+            // Can go when no Safari in use has the fault any more.
             using var buffer = view.JSRef!.Get<ArrayBuffer>("buffer");
             long offset = view.JSRef!.Get<long>("byteOffset"), length = view.JSRef!.Get<long>("byteLength");
             return length == buffer.ByteLength ? null : buffer.Slice(offset, offset + length);
