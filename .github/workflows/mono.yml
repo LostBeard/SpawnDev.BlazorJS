@@ -6,7 +6,7 @@ permissions:
   contents: read
 jobs:
   repro:
-    strategy: { fail-fast: false, matrix: { version: ['8.0', '9.0', '10.0', '11.0'] } }
+    strategy: { fail-fast: false, matrix: { version: ['10.0'] } }
     name: net${{ matrix.version }}
     runs-on: ubuntu-24.04
     timeout-minutes: 15
@@ -28,21 +28,22 @@ jobs:
           echo "== without SSA"; INTERP=-ssa node main.mjs || true
           echo "== without the interpreter's tiering"; INTERP=-tiering node main.mjs || true
           for m in ThrowBefore FromSpan; do VERBOSE="Cases:$m" node main.mjs > v-$m.txt 2>&1 || true; echo "== listing of $m"; head -400 v-$m.txt; done
-  scan:
+  web:
+    # The way the WebAssembly template builds: Microsoft.NET.Sdk.WebAssembly, published
+    strategy: { fail-fast: false, matrix: { version: ['10.0', '11.0'], mono: ['', 'true', 'false'], exclude: [{ version: '10.0', mono: 'true' }, { version: '10.0', mono: 'false' }] } }
+    name: web net${{ matrix.version }} mono=${{ matrix.mono }}
     runs-on: ubuntu-24.04
     timeout-minutes: 15
-    defaults: { run: { working-directory: mono/scan } }
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-dotnet@v5
-        with: { dotnet-version: 10.0.x }
+        with: { dotnet-version: '${{ matrix.version }}.x' }
+      - uses: actions/setup-node@v5
+        with: { node-version: '24' }
       - run: |
-          echo '{"sdk":{"version":"10.0.100","rollForward":"latestFeature"}}' > global.json
-          dotnet build refs.csproj -c Release -o out --nologo -v q -clp:ErrorsOnly
-          mkdir pack && cd pack && v=$(curl -s https://api.nuget.org/v3-flatcontainer/microsoft.netcore.app.runtime.mono.browser-wasm/index.json | grep -o '"10\.0\.[0-9]*"' | tail -1 | tr -d '"'); echo "runtime pack $v"
-          curl -sLo p.zip https://api.nuget.org/v3-flatcontainer/microsoft.netcore.app.runtime.mono.browser-wasm/$v/microsoft.netcore.app.runtime.mono.browser-wasm.$v.nupkg && unzip -q p.zip
-      - run: |
-          cp -r ../repro /tmp/repro && cd /tmp/repro && echo '<Project />' > Directory.Build.props && sed -i '/RuntimeIdentifier\|WasmMainJSPath/d' repro.csproj && dotnet build -c Release -o /tmp/control --nologo -v q -clp:ErrorsOnly
-          cd - && dotnet run --file scan.cs -- /tmp/control/repro.dll
-      - run: dotnet run --file scan.cs -- pack/runtimes
-      - run: dotnet run --file scan.cs -- out
+          mkdir -p /tmp/web/wwwroot && cp mono/repro/Program.cs /tmp/web && cp mono/repro/main.mjs /tmp/web/wwwroot && cd /tmp/web
+          echo '{"sdk":{"version":"${{ matrix.version }}.100","rollForward":"latestFeature"}}' > global.json; dotnet --version
+          echo '<Project Sdk="Microsoft.NET.Sdk.WebAssembly"><PropertyGroup><TargetFramework>net${{ matrix.version }}</TargetFramework><OutputType>Exe</OutputType><ImplicitUsings>enable</ImplicitUsings><Nullable>enable</Nullable></PropertyGroup></Project>' > web.csproj
+          M='${{ matrix.mono }}'; dotnet publish -c Release -o out --nologo -v q -clp:ErrorsOnly ${M:+-p:UseMonoRuntime=$M}
+          ls out/wwwroot out/wwwroot/_framework | head -30; echo '{"type":"module"}' > out/wwwroot/package.json
+          cd out/wwwroot; echo "== as it is"; node main.mjs || true; echo "== without the interpreter's tiering"; INTERP=-tiering node main.mjs || true
