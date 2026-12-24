@@ -5,32 +5,9 @@ on:
 permissions:
   contents: read
 jobs:
-  repro:
-    strategy: { fail-fast: false, matrix: { version: ['10.0'] } }
-    name: net${{ matrix.version }}
-    runs-on: ubuntu-24.04
-    timeout-minutes: 15
-    defaults: { run: { working-directory: mono/repro } }
-    steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-dotnet@v5
-        with: { dotnet-version: '${{ matrix.version }}.x' }
-      - uses: actions/setup-node@v5
-        with: { node-version: '24' }
-      - run: |
-          echo '{"sdk":{"version":"${{ matrix.version }}.100","rollForward":"latestFeature"}}' > global.json; dotnet --version
-          dotnet workload install wasm-tools
-          sed -i 's/>net10.0</>net${{ matrix.version }}</' repro.csproj; grep TargetFramework repro.csproj
-          dotnet build -c Release --nologo -v q -clp:ErrorsOnly || dotnet build -c Release --nologo -v q -clp:ErrorsOnly -p:UseMonoRuntime=true
-      - run: |
-          cd bin/Release/net${{ matrix.version }}/browser-wasm/AppBundle
-          echo "== as it is"; node main.mjs || true
-          echo "== without SSA"; INTERP=-ssa node main.mjs || true
-          echo "== without the interpreter's tiering"; INTERP=-tiering node main.mjs || true
-          for m in ThrowBefore FromSpan; do VERBOSE="Cases:$m" node main.mjs > v-$m.txt 2>&1 || true; echo "== listing of $m"; head -400 v-$m.txt; done
   web:
     # The way the WebAssembly template builds: Microsoft.NET.Sdk.WebAssembly, published
-    strategy: { fail-fast: false, matrix: { version: ['10.0', '11.0'], mono: ['', 'true', 'false'], exclude: [{ version: '10.0', mono: 'true' }, { version: '10.0', mono: 'false' }] } }
+    strategy: { fail-fast: false, matrix: { version: ['8.0', '9.0', '10.0', '11.0'], mono: ['', 'false'], exclude: [{ version: '8.0', mono: 'false' }, { version: '9.0', mono: 'false' }, { version: '10.0', mono: 'false' }] } }
     name: web net${{ matrix.version }} mono=${{ matrix.mono }}
     runs-on: ubuntu-24.04
     timeout-minutes: 15
@@ -41,9 +18,11 @@ jobs:
       - uses: actions/setup-node@v5
         with: { node-version: '24' }
       - run: |
-          mkdir -p /tmp/web/wwwroot && cp mono/repro/Program.cs /tmp/web && cp mono/repro/main.mjs /tmp/web/wwwroot && cd /tmp/web
+          mkdir -p /tmp/web/wwwroot && cp mono/draft/Program.cs /tmp/web && cp mono/repro/main.mjs /tmp/web/wwwroot && cd /tmp/web
           echo '{"sdk":{"version":"${{ matrix.version }}.100","rollForward":"latestFeature"}}' > global.json; dotnet --version
           echo '<Project Sdk="Microsoft.NET.Sdk.WebAssembly"><PropertyGroup><TargetFramework>net${{ matrix.version }}</TargetFramework><OutputType>Exe</OutputType><ImplicitUsings>enable</ImplicitUsings><Nullable>enable</Nullable></PropertyGroup></Project>' > web.csproj
+          dotnet workload install wasm-tools > /dev/null
           M='${{ matrix.mono }}'; dotnet publish -c Release -o out --nologo -v q -clp:ErrorsOnly ${M:+-p:UseMonoRuntime=$M}
-          ls out/wwwroot out/wwwroot/_framework | head -30; echo '{"type":"module"}' > out/wwwroot/package.json
-          cd out/wwwroot; echo "== as it is"; node main.mjs || true; echo "== without the interpreter's tiering"; INTERP=-tiering node main.mjs || true
+          echo '{"type":"module"}' > out/wwwroot/package.json
+          cd out/wwwroot; echo "== as it is"; node main.mjs 2>&1 || true
+          echo "== listing"; VERBOSE='Program:<<Main>$>g__Make|0_0' node main.mjs 2>&1 | grep -aE "IR|IL_00(0|1)" | head -90 || true
