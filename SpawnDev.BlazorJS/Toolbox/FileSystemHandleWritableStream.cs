@@ -33,7 +33,7 @@ namespace SpawnDev.BlazorJS.Toolbox
         /// <summary>
         /// Returns true when the Writer is ready and no longer applying back pressure
         /// </summary>
-        public Task Ready => Writer?.Ready ?? Task.FromException(new Exception("Invalid state"));
+        public Task Ready => InWorker != null ? Task.CompletedTask : Writer?.Ready ?? Task.FromException(new Exception("Invalid state"));
         /// <summary>
         /// Returns a new instance of FileSystemHandleWritableStream
         /// </summary>
@@ -42,6 +42,9 @@ namespace SpawnDev.BlazorJS.Toolbox
         /// <returns></returns>
         public static async Task<FileSystemHandleWritableStream> Create(FileSystemFileHandle fileHandle, bool appendMode = false)
         {
+            // WORKAROUND: https://bugs.webkit.org/show_bug.cgi?id=337393, see FileSystemFileHandleExtensions.WroteInWorker
+            var own = await OPFSWorker.AsInteropException(() => OPFSFileWriter.For(fileHandle, appendMode));
+            if (own != null) return new FileSystemHandleWritableStream(fileHandle, null, own.Length) { InWorker = own };
             var startSize = appendMode ? await fileHandle.GetSize() : 0;
             var fsStream = await fileHandle.CreateWritable(new FileSystemCreateWritableOptions { KeepExistingData = appendMode });
             var ret = new FileSystemHandleWritableStream(fileHandle, fsStream, startSize);
@@ -50,7 +53,7 @@ namespace SpawnDev.BlazorJS.Toolbox
         /// <summary>
         /// Private constructor. Used by the static Create method
         /// </summary>
-        private FileSystemHandleWritableStream(FileSystemFileHandle fileHandle, FileSystemWritableFileStream fsStream, long startSize)
+        private FileSystemHandleWritableStream(FileSystemFileHandle fileHandle, FileSystemWritableFileStream? fsStream, long startSize)
         {
             FileHandle = fileHandle;
             FSStream = fsStream;
@@ -68,6 +71,10 @@ namespace SpawnDev.BlazorJS.Toolbox
         /// The FileSystemWritableFileStream that this stream is writing to
         /// </summary>
         FileSystemWritableFileStream? FSStream { get; set; }
+        /// <summary>
+        /// The writer that is used instead of FSStream where createWritable() leaves files on the disk (Safari)
+        /// </summary>
+        OPFSFileWriter? InWorker { get; set; }
         /// <summary>
         /// The WritableStreamDefaultWriter that this stream is writing to
         /// </summary>
@@ -149,6 +156,13 @@ namespace SpawnDev.BlazorJS.Toolbox
         /// <inheritdoc/>
         public override async Task WriteAsync(byte[] buffer, int offset, int count, CancellationToken cancellationToken)
         {
+            if (InWorker != null)
+            {
+                await OPFSWorker.AsInteropException(() => InWorker.Write(new ReadOnlyMemory<byte>(buffer, offset, count), _Position));
+                _Position += count;
+                _Length = Math.Max(_Length, _Position);
+                return;
+            }
             if (FSStream == null) throw new Exception("Invalid state");
             // seek if needed
             if (_PositionReal != Position)
@@ -184,6 +198,13 @@ namespace SpawnDev.BlazorJS.Toolbox
         /// <exception cref="Exception"></exception>
         public async Task WriteAsync(Uint8Array buffer, CancellationToken cancellationToken)
         {
+            if (InWorker != null)
+            {
+                await OPFSWorker.AsInteropException(() => InWorker.Write(buffer, _Position));
+                _Position += buffer.Length;
+                _Length = Math.Max(_Length, _Position);
+                return;
+            }
             if (FSStream == null) throw new Exception("Invalid state");
             // seek if needed
             if (_PositionReal != Position)
@@ -229,6 +250,13 @@ namespace SpawnDev.BlazorJS.Toolbox
         {
             if (_committed) return;
             _committed = true;
+            if (InWorker != null)
+            {
+                var writer = InWorker;
+                InWorker = null;
+                await OPFSWorker.AsInteropException(writer.CloseAsync).ConfigureAwait(false);
+                return;
+            }
             if (Writer != null)
             {
                 // Writer.Close() flushes queued writes, closes the underlying stream (the commit), and
@@ -256,6 +284,13 @@ namespace SpawnDev.BlazorJS.Toolbox
         {
             if (_committed) return;
             _committed = true;
+            if (InWorker != null)
+            {
+                var writer = InWorker;
+                InWorker = null;
+                await writer.AbortAsync().ConfigureAwait(false);
+                return;
+            }
             if (Writer != null)
             {
                 try { Writer.ReleaseLock(); } catch { }
@@ -301,10 +336,16 @@ namespace SpawnDev.BlazorJS.Toolbox
                 Writer.Dispose();
                 Writer = null!;
             }
+            _ = CommitUnwatched(InWorker);
+            InWorker = null;
             FSStream?.Close();   // fire-and-forget: commit NOT awaited - see the remarks / use DisposeAsync
             FSStream?.Dispose();
             FSStream = null!;
             base.Dispose(disposing);
+        }
+        private static async Task CommitUnwatched(OPFSFileWriter? writer)
+        {
+            if (writer != null) try { await writer.CloseAsync(); } catch { /* nobody waits for it */ }
         }
     }
 }

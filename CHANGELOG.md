@@ -1,5 +1,17 @@
 ﻿# Changelog
 
+## Unreleased
+
+- **Fixed: in Safari every file written with `Write`, `WriteJSON`, `Append` or `FileSystemHandleWritableStream` left a second file as big as itself on the disk,** where neither the page nor the user finds it, also after the file was removed
+  and Safari was ended ([WebKit bug 337393](https://bugs.webkit.org/show_bug.cgi?id=337393), [test page and measurements](https://github.com/LostBeard/safari-opfs-leftover-files), found by Lore). They write in a small worker there now,
+  with the same promise as before: the file has its old bytes until the new ones are whole. Chrome and Firefox clean up after themselves and are used as before. Files that were left already stay. While a file is written, and after a page that
+  was ended in the middle, a directory in Safari can show `name.<32 hex digits>.writing`: skip names that end with `OPFSFileWriter.Ending`; the next writer of the name removes it, or `OPFSFileWriter.RemoveUnfinished(directory)`.
+  `FileSystemFileHandle.CreateWritable()` is the browser's own function and leaves its files as before. Parallel of SpawnDev.SpawnJS 3.0.22.
+- **New: `OPFSFileWriter` writes a file whose name has the bytes only once they are all there,** in pieces, at any position, from JS arrays or .NET's memory: `Create(directory, name, goOn)`, `Write`, `SetLength`, `CloseAsync`, `AbortAsync`.
+  Parallel of SpawnDev.SpawnJS 3.0.21.
+- **New: `OPFSFile`, a file that is read and written in place,** at any position, in every browser: `Open(directory, name, length)`, `Write`, `Read`, `SetLength`, `Flush`, `CloseAsync`. It uses a sync access handle in a small worker and never
+  `createWritable()`, which copies the whole file for each change. Parallel of SpawnDev.SpawnJS 3.0.22.
+
 ## 3.5.36 - 2026-12-24
 
 - **Fix: `TypedArray.Write` / `Read` with a range outside the array** (a negative offset, or more elements than the .NET array has from `srcOffset` on)

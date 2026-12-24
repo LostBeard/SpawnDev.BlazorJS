@@ -62,6 +62,24 @@ namespace SpawnDev.BlazorJS.Toolbox
                 throw;
             }
         }
+        // WORKAROUND: https://bugs.webkit.org/show_bug.cgi?id=337393, test page: https://github.com/LostBeard/safari-opfs-leftover-files. Safari's createWritable() leaves a file as big as the one written on the disk after every close(), where
+        // neither the page nor the user finds it. So Write and Append go through OPFSFileWriter's worker there, with the same promise: all or nothing. False: createWritable() is right here.
+        private static Task<bool> WroteInWorker(FileSystemFileHandle file, bool append, Func<OPFSFileWriter, Task> write) => OPFSWorker.AsInteropException(async () =>
+        {
+            await using var writer = await OPFSFileWriter.For(file, append);
+            if (writer == null) return false;
+            await write(writer);
+            await writer.CloseAsync();
+            return true;
+        });
+        private static Task<bool> WroteInWorker(FileSystemFileHandle file, bool append, object? data) => WroteInWorker(file, append, writer => writer.WriteAny(data, writer.Length));
+        private static Task<bool> WroteInWorker(FileSystemFileHandle file, bool append, FileSystemWriteOptions data) => WroteInWorker(file, append, writer => data.Type switch
+        {
+            "write" => writer.WriteAny(data.Data?.Value, data.Position ?? writer.Length),
+            "truncate" => writer.SetLength(data.Size ?? throw new ArgumentException("truncate needs a Size")),
+            "seek" => Task.CompletedTask,
+            _ => throw new ArgumentException($"A write of the type {data.Type ?? "null"} is not known"),
+        });
         #region Write
         /// <summary>
         /// Asynchronously write a stream to the file
@@ -92,6 +110,7 @@ namespace SpawnDev.BlazorJS.Toolbox
         /// <returns></returns>
         public static async Task Write(this FileSystemFileHandle _this, ArrayBuffer data)
         {
+            if (await WroteInWorker(_this!, false, data)) return;
             using var stream = await _this!.CreateWritable();
             await stream.WriteAndCommit(() => stream.Write(data));
         }
@@ -103,6 +122,7 @@ namespace SpawnDev.BlazorJS.Toolbox
         /// <returns></returns>
         public static async Task Write(this FileSystemFileHandle _this, Blob data)
         {
+            if (await WroteInWorker(_this!, false, data)) return;
             using var stream = await _this.CreateWritable();
             await stream.WriteAndCommit(() => stream.Write(data));
         }
@@ -114,6 +134,7 @@ namespace SpawnDev.BlazorJS.Toolbox
         /// <returns></returns>
         public static async Task Write(this FileSystemFileHandle _this, TypedArray data)
         {
+            if (await WroteInWorker(_this!, false, data)) return;
             using var stream = await _this.CreateWritable();
             await stream.WriteAndCommit(() => stream.Write(data));
         }
@@ -125,6 +146,7 @@ namespace SpawnDev.BlazorJS.Toolbox
         /// <returns></returns>
         public static async Task Write(this FileSystemFileHandle _this, byte[] data)
         {
+            if (await WroteInWorker(_this!, false, data)) return;
             using var stream = await _this.CreateWritable();
             await stream.WriteAndCommit(() => stream.Write(data));
         }
@@ -136,6 +158,7 @@ namespace SpawnDev.BlazorJS.Toolbox
         /// <returns></returns>
         public static async Task Write(this FileSystemFileHandle _this, DataView data)
         {
+            if (await WroteInWorker(_this!, false, data)) return;
             using var stream = await _this.CreateWritable();
             await stream.WriteAndCommit(() => stream.Write(data));
         }
@@ -147,6 +170,7 @@ namespace SpawnDev.BlazorJS.Toolbox
         /// <returns></returns>
         public static async Task Write(this FileSystemFileHandle _this, string data)
         {
+            if (await WroteInWorker(_this!, false, data)) return;
             using var stream = await _this.CreateWritable();
             await stream.WriteAndCommit(() => stream.Write(data));
         }
@@ -160,6 +184,7 @@ namespace SpawnDev.BlazorJS.Toolbox
         public static async Task WriteJSON(this FileSystemFileHandle _this, object data, JsonSerializerOptions? jsonSerializerOptions = null)
         {
             var json = JsonSerializer.Serialize(data, jsonSerializerOptions);
+            if (await WroteInWorker(_this!, false, json)) return;
             using var stream = await _this!.CreateWritable();
             await stream.WriteAndCommit(() => stream.Write(json));
         }
@@ -171,6 +196,7 @@ namespace SpawnDev.BlazorJS.Toolbox
         /// <returns></returns>
         public static async Task Write(this FileSystemFileHandle _this, FileSystemWriteOptions data)
         {
+            if (await WroteInWorker(_this!, false, data)) return;
             using var stream = await _this.CreateWritable();
             await stream.WriteAndCommit(() => stream.Write(data));
         }
@@ -184,6 +210,7 @@ namespace SpawnDev.BlazorJS.Toolbox
         /// <returns></returns>
         public static async Task Append(this FileSystemFileHandle _this, ArrayBuffer data)
         {
+            if (await WroteInWorker(_this!, true, data)) return;
             using var stream = await _this.CreateWritable(new FileSystemCreateWritableOptions { KeepExistingData = true });
             await stream.WriteAndCommit(async () => { await stream.SeekToEnd(_this); await stream.Write(data); });
         }
@@ -216,6 +243,7 @@ namespace SpawnDev.BlazorJS.Toolbox
         /// <returns></returns>
         public static async Task Append(this FileSystemFileHandle _this, Blob data)
         {
+            if (await WroteInWorker(_this!, true, data)) return;
             using var stream = await _this.CreateWritable(new FileSystemCreateWritableOptions { KeepExistingData = true });
             await stream.WriteAndCommit(async () => { await stream.SeekToEnd(_this); await stream.Write(data); });
         }
@@ -227,6 +255,7 @@ namespace SpawnDev.BlazorJS.Toolbox
         /// <returns></returns>
         public static async Task Append(this FileSystemFileHandle _this, TypedArray data)
         {
+            if (await WroteInWorker(_this!, true, data)) return;
             using var stream = await _this.CreateWritable(new FileSystemCreateWritableOptions { KeepExistingData = true });
             await stream.WriteAndCommit(async () => { await stream.SeekToEnd(_this); await stream.Write(data); });
         }
@@ -238,6 +267,7 @@ namespace SpawnDev.BlazorJS.Toolbox
         /// <returns></returns>
         public static async Task Append(this FileSystemFileHandle _this, byte[] data)
         {
+            if (await WroteInWorker(_this!, true, data)) return;
             using var stream = await _this.CreateWritable(new FileSystemCreateWritableOptions { KeepExistingData = true });
             await stream.WriteAndCommit(async () => { await stream.SeekToEnd(_this); await stream.Write(data); });
         }
@@ -249,6 +279,7 @@ namespace SpawnDev.BlazorJS.Toolbox
         /// <returns></returns>
         public static async Task Append(this FileSystemFileHandle _this, DataView data)
         {
+            if (await WroteInWorker(_this!, true, data)) return;
             using var stream = await _this.CreateWritable(new FileSystemCreateWritableOptions { KeepExistingData = true });
             await stream.WriteAndCommit(async () => { await stream.SeekToEnd(_this); await stream.Write(data); });
         }
@@ -260,6 +291,7 @@ namespace SpawnDev.BlazorJS.Toolbox
         /// <returns></returns>
         public static async Task Append(this FileSystemFileHandle _this, string data)
         {
+            if (await WroteInWorker(_this!, true, data)) return;
             using var stream = await _this.CreateWritable(new FileSystemCreateWritableOptions { KeepExistingData = true });
             await stream.WriteAndCommit(async () => { await stream.SeekToEnd(_this); await stream.Write(data); });
         }
@@ -271,6 +303,7 @@ namespace SpawnDev.BlazorJS.Toolbox
         /// <returns></returns>
         public static async Task Append(this FileSystemFileHandle _this, FileSystemWriteOptions data)
         {
+            if (await WroteInWorker(_this!, true, data)) return;
             using var stream = await _this.CreateWritable(new FileSystemCreateWritableOptions { KeepExistingData = true });
             await stream.WriteAndCommit(async () => { await stream.SeekToEnd(_this); await stream.Write(data); });
         }
