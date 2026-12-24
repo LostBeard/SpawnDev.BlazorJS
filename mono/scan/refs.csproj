@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup><TargetFramework>net10.0</TargetFramework><CopyLocalLockFileAssemblies>true</CopyLocalLockFileAssemblies><EnableDefaultCompileItems>false</EnableDefaultCompileItems><NoWarn>$(NoWarn);NU1603;NU1608;NU1701;NU1902;NU1903</NoWarn></PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="SpawnDev.BlazorJS" Version="3.5.36" />
+    <PackageReference Include="SpawnDev.BlazorJS.WebWorkers" Version="3.2.10" />
+    <PackageReference Include="SpawnDev.SpawnJS" Version="3.0.22" />
+    <PackageReference Include="SpawnDev.SpawnJS.WebWorkers" Version="2.2.11" />
+    <PackageReference Include="SpawnDev.SpawnJS.Cryptography" Version="*" />
+    <PackageReference Include="SpawnDev.AsyncFileSystem" Version="2.3.1" />
+    <PackageReference Include="SpawnDev.ILGPU" Version="5.4.96" />
+    <PackageReference Include="SpawnDev.ILGPU.ML" Version="5.8.83" />
+    <PackageReference Include="SpawnDev.Codecs" Version="*" />
+    <PackageReference Include="SpawnDev.MultiMedia" Version="*" />
+    <PackageReference Include="SpawnDev.RTC" Version="*" />
+    <PackageReference Include="SpawnDev.WebTorrent" Version="*" />
+    <PackageReference Include="SpawnDev.AI.Server" Version="*" />
+    <PackageReference Include="SpawnDev.UnitTesting" Version="*" />
+  </ItemGroup>
+</Project>

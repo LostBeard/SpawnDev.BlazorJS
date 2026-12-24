@@ -1,0 +1,40 @@
+name: Mono string constructor
+on:
+  push:
+    branches: [data/mono-string]
+permissions:
+  contents: read
+jobs:
+  repro:
+    strategy: { fail-fast: false, matrix: { version: ['8.0', '9.0', '10.0', '11.0'] } }
+    name: net${{ matrix.version }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    defaults: { run: { working-directory: mono/repro } }
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-dotnet@v5
+        with: { dotnet-version: '${{ matrix.version }}.x' }
+      - uses: actions/setup-node@v5
+        with: { node-version: '24' }
+      - run: |
+          echo '{"sdk":{"version":"${{ matrix.version }}.100","rollForward":"latestFeature"}}' > global.json; dotnet --version
+          dotnet workload install wasm-tools
+          dotnet build -c Release --nologo -v q -clp:ErrorsOnly -p:TargetFramework=net${{ matrix.version }}
+      - run: node bin/Release/net${{ matrix.version }}/browser-wasm/AppBundle/main.mjs || true
+      - run: VERBOSE='Program:<<Main>$>g__ThrowBefore|0_4' node bin/Release/net${{ matrix.version }}/browser-wasm/AppBundle/main.mjs > verbose.txt 2>&1 || true; wc -l verbose.txt; head -150 verbose.txt
+  scan:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    defaults: { run: { working-directory: mono/scan } }
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-dotnet@v5
+        with: { dotnet-version: 10.0.x }
+      - run: |
+          echo '{"sdk":{"version":"10.0.100","rollForward":"latestFeature"}}' > global.json
+          dotnet build refs.csproj -c Release -o out --nologo -v q -clp:ErrorsOnly
+          mkdir pack && cd pack && v=$(curl -s https://api.nuget.org/v3-flatcontainer/microsoft.netcore.app.runtime.mono.browser-wasm/index.json | grep -o '"10\.0\.[0-9]*"' | tail -1 | tr -d '"'); echo "runtime pack $v"
+          curl -sLo p.zip https://api.nuget.org/v3-flatcontainer/microsoft.netcore.app.runtime.mono.browser-wasm/$v/microsoft.netcore.app.runtime.mono.browser-wasm.$v.nupkg && unzip -q p.zip
+      - run: dotnet run scan.cs -- pack/runtimes
+      - run: dotnet run scan.cs -- out
