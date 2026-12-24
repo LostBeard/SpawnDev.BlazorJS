@@ -268,9 +268,23 @@ namespace SpawnDev.BlazorJS.Demo.UnitTests
                     await using (var w = new StreamWriter(stream, leaveOpen: false)) await w.WriteAsync(text);
                     await stream.CloseAsync();      // waits for what the StreamWriter's Close() has started
                     Same(await OPFSFileWriterTests.Read(folder, "s"), System.Text.Encoding.UTF8.GetBytes(text), "written by a StreamWriter");
-                    using (var w = await FileSystemHandleWritableStream.Create(file)) await w.WriteAsync(all.AsMemory(0, 5000));
-                    for (int i = 0; i < 200 && (await OPFSFileWriterTests.Read(folder, "s"))?.Length != 5000; i++) await Task.Delay(10);
-                    Same(await OPFSFileWriterTests.Read(folder, "s"), all[..5000], "a plain using");
+                    // A plain using does not wait for the end, so read until the bytes are there. A read while the new file takes the place of
+                    // the old one may be refused: Firefox says AbortError whatever goes wrong while a Blob is read, Chrome NotReadableError
+                    int refused = 0;
+                    for (int size = 5000; size < 5020; size++)
+                    {
+                        using (var w = await FileSystemHandleWritableStream.Create(file)) await w.WriteAsync(all.AsMemory(0, size));
+                        for (int i = 0; ; i++)
+                        {
+                            byte[]? now = null;
+                            try { now = await OPFSFileWriterTests.Read(folder, "s"); }
+                            catch (JSException e) when (i < 200 && (e.Name is "AbortError" or "NotReadableError")) { refused++; }
+                            if (now?.Length == size) { Same(now, all[..size], "a plain using"); break; }
+                            if (i == 200) throw new Exception($"a plain using: {now?.Length} bytes after two seconds, not {size}");
+                            await Task.Delay(i < 20 ? 1 : 10);
+                        }
+                    }
+                    if (refused > 0) Console.WriteLine($"[report] FileSystemHandleWritableStream {way}: {refused} reads refused while the file was being replaced, in 20 files");
                     if (worker)
                     {
                         // the worker has ended in the middle: the page removes the unfinished file itself
