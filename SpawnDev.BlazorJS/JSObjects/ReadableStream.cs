@@ -52,6 +52,8 @@ namespace SpawnDev.BlazorJS.JSObjects
         /// <summary>
         /// The pipeTo() method of the ReadableStream interface pipes the current ReadableStream to a given WritableStream and returns a Promise that fulfills when the piping process completes successfully, or rejects if any errors were encountered.<br/>
         /// Piping a stream will generally lock it for the duration of the pipe, preventing other readers from locking it.<br/>
+        /// Safari (27) writes the whole buffer under a view when the destination is a FileSystemWritableFileStream. Chunks that are parts of a buffer have to be copied on the way there
+        /// (a TransformStream), or written with FileSystemWritableFileStream.Write, which does that.<br/>
         /// </summary>
         /// <param name="destination">A WritableStream that acts as the final destination for the ReadableStream.</param>
         /// <returns>A Promise that resolves when the piping process has completed.</returns>
@@ -59,6 +61,8 @@ namespace SpawnDev.BlazorJS.JSObjects
         /// <summary>
         /// The pipeTo() method of the ReadableStream interface pipes the current ReadableStream to a given WritableStream and returns a Promise that fulfills when the piping process completes successfully, or rejects if any errors were encountered.<br/>
         /// Piping a stream will generally lock it for the duration of the pipe, preventing other readers from locking it.<br/>
+        /// Safari (27) writes the whole buffer under a view when the destination is a FileSystemWritableFileStream. Chunks that are parts of a buffer have to be copied on the way there
+        /// (a TransformStream), or written with FileSystemWritableFileStream.Write, which does that.<br/>
         /// </summary>
         /// <param name="destination">A WritableStream that acts as the final destination for the ReadableStream.</param>
         /// <param name="options">PipeToOptions</param>
