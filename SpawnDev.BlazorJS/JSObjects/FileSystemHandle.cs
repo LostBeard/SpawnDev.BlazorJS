@@ -28,6 +28,25 @@ namespace SpawnDev.BlazorJS.JSObjects
         /// <returns></returns>
         public Task<bool> IsSameEntry(FileSystemHandle fsHandle) => JSRef!.CallAsync<bool>("isSameEntry", fsHandle);
         /// <summary>
+        /// Renames the entry within its directory. An existing entry of that name may be replaced.<br/>
+        /// move() is not in the File System standard yet, but Chrome, Firefox and Safari have it for files of the origin private file system. Safari (27) knows only the form with a directory:
+        /// use <see cref="Move(FileSystemDirectoryHandle, string)"/> there.
+        /// </summary>
+        /// <param name="newName">The new name</param>
+        public Task Move(string newName) => JSRef!.CallVoidAsync("move", newName);
+        /// <summary>
+        /// Moves the entry to another directory, under its name.
+        /// </summary>
+        /// <param name="destination">The directory to move it to</param>
+        public Task Move(FileSystemDirectoryHandle destination) => JSRef!.CallVoidAsync("move", destination);
+        /// <summary>
+        /// Moves the entry to a directory (its own one, or another) under a new name. The form that works in Chrome, Firefox and Safari.<br/>
+        /// The file must not be open: a sync access handle or an unfinished writable stream locks it.
+        /// </summary>
+        /// <param name="destination">The directory to move it to</param>
+        /// <param name="newName">The new name</param>
+        public Task Move(FileSystemDirectoryHandle destination, string newName) => JSRef!.CallVoidAsync("move", destination, newName);
+        /// <summary>
         /// Returns a FileSystemDirectoryHandle or FileSystemFileHandle based on the FileSystemHandle.Kind
         /// </summary>
         /// <param name="moveJSRef">If true, the IJSInProcessReference from this JSObject is moved to the new type instead of copied</param>

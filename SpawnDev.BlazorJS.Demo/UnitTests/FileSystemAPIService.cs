@@ -73,6 +73,41 @@ namespace SpawnDev.BlazorJS.Demo.UnitTests
             }
         }
 
+        /// <summary>
+        /// Renaming and moving a file, with the form that works in every browser and the short ones.
+        /// </summary>
+        [TestMethod]
+        public async Task MovingAFileTest()
+        {
+            using var storage = JS.Get<StorageManager>("navigator.storage");
+            using var root = await storage.GetDirectory();
+            using var folder = await root.GetDirectoryHandle("_test_move", true);
+            try
+            {
+                using var file = await folder.GetFileHandle("a", true);
+                using (var w = await file.CreateWritable()) { await w.Write("moved"); await w.Close(); }
+                using var other = await folder.GetDirectoryHandle("other", true);
+                async Task Check(string what, FileSystemDirectoryHandle where, string name)
+                {
+                    if (file.Name != name) throw new Exception($"{what}: the handle is called {file.Name}, not {name}");
+                    using var found = await where.GetFileHandle(name);
+                    using var content = await found.GetFile();
+                    if (await content.Text() != "moved") throw new Exception($"{what}: another content");
+                    int files = (await folder.KeysList()).Count(o => o != "other") + (await other.KeysList()).Count;
+                    if (files != 1) throw new Exception($"{what}: {files} files instead of 1");
+                }
+                await file.Move(folder, "b");
+                await Check("its own directory, new name", folder, "b");
+                await file.Move(other, "c");
+                await Check("another directory, new name", other, "c");
+                await file.Move(folder);
+                await Check("another directory", folder, "c");
+                await file.Move("d");
+                await Check("new name", folder, "d");
+            }
+            finally { await root.RemoveEntry("_test_move", true); }
+        }
+
         [TestMethod]
         public async Task FileSystemDirectoryHandleEntriesListTest()
         {
