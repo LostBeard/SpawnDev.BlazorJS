@@ -35,10 +35,10 @@ namespace SpawnDev.BlazorJS.JSObjects
         /// <param name="newName">The new name</param>
         public Task Move(string newName) => JSRef!.CallVoidAsync("move", newName);
         /// <summary>
-        /// Moves the entry to another directory, under its name.
+        /// Moves the entry to another directory, under its name. In Chrome, Firefox and Safari: the name is handed over with the directory, as Safari (27) knows no other form.
         /// </summary>
         /// <param name="destination">The directory to move it to</param>
-        public Task Move(FileSystemDirectoryHandle destination) => JSRef!.CallVoidAsync("move", destination);
+        public Task Move(FileSystemDirectoryHandle destination) => Move(destination, Name);
         /// <summary>
         /// Moves the entry to a directory (its own one, or another) under a new name. The form that works in Chrome, Firefox and Safari.<br/>
         /// The file must not be open: a sync access handle or an unfinished writable stream locks it.

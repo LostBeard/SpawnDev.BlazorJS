@@ -100,9 +100,9 @@ namespace SpawnDev.BlazorJS.Demo.UnitTests
                 await Check("its own directory, new name", folder, "b");
                 await file.Move(other, "c");
                 await Check("another directory, new name", other, "c");
-                if (file.JSRef!.Get<int>("move.length") > 1) return;        // Safari: both arguments or none of it
                 await file.Move(folder);
                 await Check("another directory", folder, "c");
+                if (file.JSRef!.Get<int>("move.length") > 1) return;        // Safari: only with a directory
                 await file.Move("d");
                 await Check("new name", folder, "d");
             }
