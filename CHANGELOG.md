@@ -2,8 +2,8 @@
 
 ## Unreleased
 
-- **Fixed: in Safari every file written with `Write`, `WriteJSON`, `Append` or `FileSystemHandleWritableStream` left a second file as big as itself on the disk,** where neither the page nor the user finds it, also after the file was removed
-  and Safari was ended ([WebKit bug 337393](https://bugs.webkit.org/show_bug.cgi?id=337393), [test page and measurements](https://github.com/LostBeard/safari-opfs-leftover-files), found by Lore). They write in a small worker there now,
+- **Fixed: in Safari every file written with `Write`, `WriteJSON`, `Append` or `FileSystemHandleWritableStream` left a second file as big as itself on the disk,** also when only a few bytes were appended (measured by Lore with 200 MB in
+  Safari 27.2: one more copy for each `close()`). Neither the page nor the user finds these files, and they stay after the file was removed and Safari was ended ([WebKit bug 337393](https://bugs.webkit.org/show_bug.cgi?id=337393), [test page and measurements](https://github.com/LostBeard/safari-opfs-leftover-files), found by Lore). They write in a small worker there now,
   with the same promise as before: the file has its old bytes until the new ones are whole. Chrome and Firefox clean up after themselves and are used as before. Files that were left already stay. While a file is written, and after a page that
   was ended in the middle, a directory in Safari can show `name.<32 hex digits>.writing`: skip names that end with `OPFSFileWriter.Ending`; the next writer of the name removes it, or `OPFSFileWriter.RemoveUnfinished(directory)`.
   `FileSystemFileHandle.CreateWritable()` is the browser's own function and leaves its files as before. Parallel of SpawnDev.SpawnJS 3.0.22.
@@ -11,6 +11,7 @@
   Parallel of SpawnDev.SpawnJS 3.0.21.
 - **New: `OPFSFile`, a file that is read and written in place,** at any position, in every browser: `Open(directory, name, length)`, `Write`, `Read`, `SetLength`, `Flush`, `CloseAsync`. It uses a sync access handle in a small worker and never
   `createWritable()`, which copies the whole file for each change. Parallel of SpawnDev.SpawnJS 3.0.22.
+- `Tools/browser_tests.mjs` runs the Demo's test page in the real Safari, on a Mac (and in Firefox and Chrome): Playwright's WebKit is not Safari.
 
 ## 3.5.36 - 2026-12-24
 

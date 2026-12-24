@@ -239,7 +239,7 @@ namespace SpawnDev.BlazorJS.Toolbox
             finally { s_pending.Remove(id); }
         }
 
-        /// <param name="own">The array is ours, so it can be handed to the worker as it is.</param>
+        // own: the array is ours, so it can be handed to the worker as it is
         internal static async Task Write(IMessagePort worker, int key, string name, Uint8Array data, long position, bool own)
         {
             using var copy = own ? null : data.Slice();              // sending a view would copy the whole buffer under it

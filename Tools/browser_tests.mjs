@@ -15,7 +15,7 @@ const call = async (method, at, body) => { const r = await fetch(`http://localho
 const count = { ok: 0, failed: 0, skipped: 0 }; let session = '', ended = false
 const run = (script, ...args) => call('POST', session + '/execute/sync', { script, args })
 try {
-  const s = await call('POST', '/session', { capabilities: { alwaysMatch: { safari: { browserName: 'safari' }, firefox: { browserName: 'firefox', 'moz:firefoxOptions': { args: ['-headless'] } }, chrome: { browserName: 'chrome', 'goog:chromeOptions': { args: ['--headless=new'] } } }[which] } }); session = `/session/${s.sessionId}`; console.log(`${which} ${s.capabilities.browserVersion} on ${s.capabilities['safari:platformVersion'] ?? s.capabilities.platformName}`)
+  const s = await call('POST', '/session', { capabilities: { alwaysMatch: { safari: { browserName: 'safari' }, firefox: { browserName: 'firefox', 'moz:firefoxOptions': { args: ['-headless'], prefs: { 'media.navigator.streams.fake': true, 'media.navigator.permission.disabled': true } } }, chrome: { browserName: 'chrome', 'goog:chromeOptions': { args: ['--headless=new', '--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream'] } } }[which] } }); session = `/session/${s.sessionId}`; console.log(`${which} ${s.capabilities.browserVersion} on ${s.capabilities['safari:platformVersion'] ?? s.capabilities.platformName}`)
   await call('POST', session + '/url', { url: `http://localhost:${port}/tests` })
   let rows = 0; for (let i = 0; i < 60 && !rows; i++) { await sleep(1); rows = await run(`return document.querySelector('table.unit-test-view.unit-test-ready')?.querySelectorAll('tbody tr').length ?? 0`) }
   if (!rows) throw new Error('the table of the tests did not come within 60 s')
