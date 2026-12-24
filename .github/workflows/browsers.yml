@@ -1,0 +1,44 @@
+name: Tests in Safari, Firefox and Chrome
+on:
+  workflow_dispatch:
+    inputs:
+      filter:
+        description: run tests whose name contains this (empty for all)
+        default: ''
+  push:
+    branches: [data/run-all]
+permissions:
+  contents: read
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-dotnet@v5
+        with: { dotnet-version: 10.0.x }
+      - run: dotnet workload install wasm-tools
+      - run: dotnet publish SpawnDev.BlazorJS.Demo -c Release --nologo -o out
+      - uses: actions/upload-artifact@v5
+        with: { name: demo, path: out/wwwroot }
+  safari:
+    needs: publish
+    runs-on: macos-15
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v5
+        with: { name: demo, path: wwwroot }
+      - run: sudo safaridriver --enable
+      - run: node Tools/browser_tests.mjs wwwroot
+  others:
+    needs: publish
+    strategy: { fail-fast: false, matrix: { browser: [firefox, chrome] } }
+    name: ${{ matrix.browser }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v5
+        with: { name: demo, path: wwwroot }
+      - run: BROWSER=${{ matrix.browser }} node Tools/browser_tests.mjs wwwroot
