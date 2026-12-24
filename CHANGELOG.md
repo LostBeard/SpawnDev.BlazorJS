@@ -1,5 +1,10 @@
 ﻿# Changelog
 
+## 3.5.38 - unreleased
+
+- **Fixed: `FileSystemHandle.Move(directory)` failed in Safari** ("Not enough arguments"), which knows only the form with a directory and a name. The entry's name is handed over now. `Move(name)`
+  still needs Chrome or Firefox: use `Move(directory, name)`. Parallel of SpawnDev.SpawnJS 3.0.23.
+
 ## 3.5.37 - 2026-12-24
 
 - **Fixed: in Safari every file written with `Write`, `WriteJSON`, `Append` or `FileSystemHandleWritableStream` left a second file as big as itself on the disk,** also when only a few bytes were appended (measured by Lore with 200 MB in
