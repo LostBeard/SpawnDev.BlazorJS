@@ -1,6 +1,6 @@
 ﻿# Changelog
 
-## 3.5.36 - unreleased
+## 3.5.36 - 2026-12-24
 
 - **Fix: `TypedArray.Write` / `Read` with a range outside the array** (a negative offset, or more elements than the .NET array has from `srcOffset` on)
   throw `IndexOutOfRangeException`, as documented by the code. The exception was created but not thrown; such a call failed later with another exception
@@ -13,7 +13,8 @@
 - **Fix: in Safari a view of a part of a buffer stored the whole buffer.** Safari's `FileSystemWritableFileStream.write` writes all bytes under a typed array or `DataView`.
   `FileSystemWritableFileStream.Write` and `FileSystemHandleWritableStream` hand such a view over as a copy of its own bytes now. The latter wrote .NET bytes as a view of the
   program's memory, so all of that memory went into the file. Whoever calls `GetWriter()` on such a stream has to do that themselves. Parallel of SpawnDev.SpawnJS 3.0.20
-  (found by Lore). Test `WritingAPartOfABufferWritesThatPartOnlyTest`.
+  (found by Lore). Test `WritingAPartOfABufferWritesThatPartOnlyTest`. Files that were written wrong stay wrong: delete them, or write them again. `ReadableStream.PipeTo` into a file does not go
+  through `Write`: a stream whose chunks are parts of a buffer still stores whole buffers there (documented).
 
 ## 3.5.35 - 2026-12-18
 
