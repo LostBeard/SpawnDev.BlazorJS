@@ -21,7 +21,8 @@ namespace SpawnDev.BlazorJS.Toolbox
         /// <summary>How the name ends under which a file is written in the worker: <c>name.number.writing</c>.</summary>
         public const string Ending = ".writing";
 
-        private readonly FileSystemDirectoryHandle _directory;      // a reference of its own
+        private readonly FileSystemDirectoryHandle? _directory;     // a reference of its own. Null: only its path is known
+        private List<string>? _path;
         private readonly string _name;
         private readonly int _key = OPFSWorker.NewKey();
         private readonly IMessagePort? _worker;                           // null: createWritable
@@ -54,7 +55,7 @@ namespace SpawnDev.BlazorJS.Toolbox
         /// <summary>Whether this writer goes through the worker.</summary>
         public bool UsesWorker => _worker != null;
 
-        private OPFSFileWriter(FileSystemDirectoryHandle directory, string name, IMessagePort? worker) { _directory = directory; _name = name; _worker = worker; }
+        private OPFSFileWriter(FileSystemDirectoryHandle? directory, string name, IMessagePort? worker) { _directory = directory; _name = name; _worker = worker; }
 
         /// <summary>Begins to write <paramref name="name"/> in <paramref name="directory"/>.</summary>
         /// <param name="directory">The directory. The writer keeps a reference of its own.</param>
@@ -81,11 +82,11 @@ namespace SpawnDev.BlazorJS.Toolbox
         }
 
         // null: there is no worker
-        private static async Task<OPFSFileWriter?> InTheWorker(FileSystemDirectoryHandle own, List<string> path, string name, OPFSWorker.Begin begin)
+        private static async Task<OPFSFileWriter?> InTheWorker(FileSystemDirectoryHandle? own, List<string> path, string name, OPFSWorker.Begin begin)
         {
             var worker = OPFSWorker.Get();
             if (worker == null) return null;
-            var writer = new OPFSFileWriter(own, name, worker);
+            var writer = new OPFSFileWriter(own, name, worker) { _path = path };
             try
             {
                 var opened = await writer.Ask("open", path.ToArray(), name, (int)begin, Guid.NewGuid().ToString("N"));
@@ -103,14 +104,8 @@ namespace SpawnDev.BlazorJS.Toolbox
             if (!UsesWorkerFor(file) || await OPFSWorker.PathOf(file) is not { Count: > 0 } path) return null;
             var name = path[^1];
             path.RemoveAt(path.Count - 1);
-            var folder = await OPFSWorker.Root();
-            OPFSFileWriter? writer = null;
-            try
-            {
-                foreach (var part in path) { var next = await folder.GetDirectoryHandle(part); folder.Dispose(); folder = next; }
-                return writer = await InTheWorker(folder, path, name, keep ? OPFSWorker.Begin.Copy : OPFSWorker.Begin.EmptyThere);
-            }
-            finally { if (writer == null) folder.Dispose(); }
+            // the worker opens the directory by its path; here it is needed only when something fails. Opening it in both places was a good part of the time of a small file
+            return await InTheWorker(null, path, name, keep ? OPFSWorker.Begin.Copy : OPFSWorker.Begin.EmptyThere);
         }
 
         /// <summary>
@@ -204,7 +199,7 @@ namespace SpawnDev.BlazorJS.Toolbox
                 try { await Ask("close", Length); }
                 catch { await RemoveUnfinished(); throw; }
             }
-            finally { _stream?.Dispose(); _directory.Dispose(); }
+            finally { _stream?.Dispose(); _directory?.Dispose(); }
         }
 
         /// <summary>Gives the file up: nothing of what was written stays. Does nothing after <see cref="CloseAsync"/>.</summary>
@@ -218,7 +213,7 @@ namespace SpawnDev.BlazorJS.Toolbox
                 else try { await Ask("abort"); } catch { await RemoveUnfinished(); }
             }
             catch { /* it is given up */ }
-            finally { _stream?.Dispose(); _directory.Dispose(); }
+            finally { _stream?.Dispose(); _directory?.Dispose(); }
         }
 
         // A lock can stay for a moment after its handle is closed, or its worker has ended
@@ -233,8 +228,20 @@ namespace SpawnDev.BlazorJS.Toolbox
         // the worker did not do it
         private async Task RemoveUnfinished()
         {
-            // through a Promise object: its error has a name
-            if (_writing != null) try { await Unlocked(async () => { using var removed = _directory.JSRef!.Call<Promise>("removeEntry", _writing); await removed.ThenAsync(); }); } catch { /* not there any more */ }
+            if (_writing == null) return;
+            FileSystemDirectoryHandle? opened = null;
+            try
+            {
+                if (_directory == null)
+                {
+                    opened = await OPFSWorker.Root();
+                    foreach (var part in _path!) { var next = await opened.GetDirectoryHandle(part); opened.Dispose(); opened = next; }
+                }
+                // through a Promise object: its error has a name
+                await Unlocked(async () => { using var removed = (_directory ?? opened!).JSRef!.Call<Promise>("removeEntry", _writing); await removed.ThenAsync(); });
+            }
+            catch { /* not there any more */ }
+            finally { opened?.Dispose(); }
         }
 
         /// <summary><see cref="AbortAsync"/>, not waited for, when <see cref="CloseAsync"/> was not called.</summary>
@@ -255,7 +262,7 @@ namespace SpawnDev.BlazorJS.Toolbox
             using var sweeper = new OPFSFileWriter(directory.JSRefCopy<FileSystemDirectoryHandle>(), "unfinished files", worker) { _ended = true };
             // an array alone would be taken for the arguments
             try { return (await sweeper.Ask("sweep", new object[] { path!.ToArray() })).Size; }
-            finally { sweeper._directory.Dispose(); }
+            finally { sweeper._directory!.Dispose(); }
         }
 
         /// <summary>For tests: ends the worker in the middle of whatever it does, as a page that is closed does. Writers that use it fail; the next one starts another.</summary>

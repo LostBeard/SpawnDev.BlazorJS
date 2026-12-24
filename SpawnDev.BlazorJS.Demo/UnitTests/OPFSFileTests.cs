@@ -251,6 +251,15 @@ namespace SpawnDev.BlazorJS.Demo.UnitTests
                     Same(await OPFSFileWriterTests.Read(folder, "s"), all.Concat(all[..50]).ToArray(), "continued");
                     using (var w = await FileSystemHandleWritableStream.Create(file)) { await w.WriteAsync(all.AsMemory(0, 100)); await w.AbortAsync(); }
                     Same(await OPFSFileWriterTests.Read(folder, "s"), all.Concat(all[..50]).ToArray(), "after giving up");
+                    if (worker)
+                    {
+                        // the worker has ended in the middle: the page removes the unfinished file itself
+                        using var w = await FileSystemHandleWritableStream.Create(file);
+                        await w.WriteAsync(all.AsMemory(0, 100));
+                        if (!(await Names(folder)).Contains(OPFSFileWriter.Ending)) throw new Exception("no unfinished file: " + await Names(folder));
+                        OPFSFileWriter.EndWorker();
+                        await w.AbortAsync();
+                    }
                     if (await Names(folder) != "s") throw new Exception("left behind: " + await Names(folder));
                 }));
             }
@@ -276,10 +285,6 @@ namespace SpawnDev.BlazorJS.Demo.UnitTests
                     });
                 }
                 finally { OPFSFileWriter.InWorker = null; }
-            });
-                    string Line(bool worker) { var t = times[worker]; t.Sort(); return $"{t[t.Count / 2]:F1} ms ({t[t.Count / 10]:F1} to {t[t.Count * 9 / 10]:F1})"; }
-                    Console.WriteLine($"[report] A file of {size >> 10} KB, {count} each in turn, median (10% to 90%): worker {Line(true)}, createWritable {Line(false)}");
-                }
             });
         }
     }

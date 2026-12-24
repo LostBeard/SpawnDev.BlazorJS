@@ -57,7 +57,7 @@ namespace SpawnDev.BlazorJS.Toolbox
             const put = (handle, bytes, at) => { const wrote = handle.write(bytes, { at }); if (wrote !== bytes.length) throw new Error(`${wrote} of ${bytes.length} bytes were written`); };
             // begin: 0 from nothing, 1 with what is left, 2 from nothing, but the file has to be there, 3 with a copy of the file
             const openFile = (path, name, begin, number) => alone(path, name, async () => {
-                const dir = await folder(path), old = begin > 1 ? await (await dir.getFileHandle(name)).getFile() : null;
+                const dir = await folder(path), there = begin > 1 ? await dir.getFileHandle(name) : null, old = begin === 3 ? await there.getFile() : null;
                 const left = (await openLeft(dir, path, name, begin === 1)).sort((x, y) => y.size - x.size);
                 const own = begin === 1 ? left.shift() : null;              // the largest
                 for (const other of left) await drop(dir, other);
