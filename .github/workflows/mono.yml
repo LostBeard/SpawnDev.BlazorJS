@@ -25,4 +25,4 @@ jobs:
           M='${{ matrix.mono }}'; dotnet publish -c Release -o out --nologo -v q -clp:ErrorsOnly ${M:+-p:UseMonoRuntime=$M}
           echo '{"type":"module"}' > out/wwwroot/package.json
           cd out/wwwroot; echo "== as it is"; node main.mjs 2>&1 || true
-          echo "== listing"; VERBOSE='Program:<<Main>$>g__Make|0_0' node main.mjs 2>&1 | grep -aE "IR|IL_00(0|1)" | head -90 || true
+          echo "== listing"; VERBOSE='Program:<<Main>$>g__Make|0_0' node main.mjs 2>&1 > /tmp/v.txt; grep -aE "ptimized IR|(ldc.i4|newobj_string|strlen).*<-" /tmp/v.txt | cut -c1-120 | head -60 || true
