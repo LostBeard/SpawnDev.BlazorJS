@@ -255,14 +255,6 @@ namespace SpawnDev.BlazorJS.Toolbox
         }
         internal static Task AsJSException(Func<Task> run) => AsJSException(async () => { await run(); return true; });
 
-        /// <summary>As <see cref="AsJSException(Func{Task})"/>, with the exception that a failed call to the browser throws in BlazorJS, for what called the browser itself before.</summary>
-        internal static async Task<T> AsInteropException<T>(Func<Task<T>> run)
-        {
-            try { return await run(); }
-            catch (IOException e) when (e.InnerException is JSException inner) { throw new Microsoft.JSInterop.JSException($"{inner.Name}: {inner.Message}", inner); }
-        }
-        internal static Task AsInteropException(Func<Task> run) => AsInteropException(async () => { await run(); return true; });
-
         private static void OnMessage(MessageEvent message)
         {
             using var _ = message;

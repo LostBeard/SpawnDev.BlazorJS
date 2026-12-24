@@ -43,7 +43,7 @@ namespace SpawnDev.BlazorJS.Toolbox
         public static async Task<FileSystemHandleWritableStream> Create(FileSystemFileHandle fileHandle, bool appendMode = false)
         {
             // WORKAROUND: https://bugs.webkit.org/show_bug.cgi?id=337393, see FileSystemFileHandleExtensions.WroteInWorker
-            var own = await OPFSWorker.AsInteropException(() => OPFSFileWriter.For(fileHandle, appendMode));
+            var own = await OPFSWorker.AsJSException(() => OPFSFileWriter.For(fileHandle, appendMode));
             if (own != null) return new FileSystemHandleWritableStream(fileHandle, null, own.Length) { InWorker = own };
             var startSize = appendMode ? await fileHandle.GetSize() : 0;
             var fsStream = await fileHandle.CreateWritable(new FileSystemCreateWritableOptions { KeepExistingData = appendMode });
@@ -158,7 +158,7 @@ namespace SpawnDev.BlazorJS.Toolbox
         {
             if (InWorker != null)
             {
-                await OPFSWorker.AsInteropException(() => InWorker.Write(new ReadOnlyMemory<byte>(buffer, offset, count), _Position));
+                await OPFSWorker.AsJSException(() => InWorker.Write(new ReadOnlyMemory<byte>(buffer, offset, count), _Position));
                 _Position += count;
                 _Length = Math.Max(_Length, _Position);
                 return;
@@ -200,7 +200,7 @@ namespace SpawnDev.BlazorJS.Toolbox
         {
             if (InWorker != null)
             {
-                await OPFSWorker.AsInteropException(() => InWorker.Write(buffer, _Position));
+                await OPFSWorker.AsJSException(() => InWorker.Write(buffer, _Position));
                 _Position += buffer.Length;
                 _Length = Math.Max(_Length, _Position);
                 return;
@@ -254,7 +254,7 @@ namespace SpawnDev.BlazorJS.Toolbox
             {
                 var writer = InWorker;
                 InWorker = null;
-                await OPFSWorker.AsInteropException(writer.CloseAsync).ConfigureAwait(false);
+                await OPFSWorker.AsJSException(writer.CloseAsync).ConfigureAwait(false);
                 return;
             }
             if (Writer != null)

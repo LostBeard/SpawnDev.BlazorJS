@@ -277,9 +277,8 @@ namespace SpawnDev.BlazorJS.Demo.UnitTests
                         await folder.RemoveEntry("gone");
                         foreach (var (what, run) in new (string, Func<Task>)[] { ("Write", () => file.Write(Bytes(100, 53))), ("Append", () => file.Append(Bytes(100, 53))) })
                         {
-                            // the exception that every failed call to the browser gives here
-                            var error = await Throws<Microsoft.JSInterop.JSException>(run, $"{what} to a removed file");
-                            if (!error.Message.StartsWith("NotFoundError")) throw new Exception($"{what} to a removed file: {error.Message}");
+                            var error = (JSException)await Throws<JSException>(run, $"{what} to a removed file");
+                            if (error.Name != "NotFoundError") throw new Exception($"{what} to a removed file: {error.Name}: {error.Message}");
                         }
                         if (await Names(folder) != "") throw new Exception("there is again: " + await Names(folder));
                     });

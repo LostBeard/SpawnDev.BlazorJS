@@ -237,8 +237,7 @@ namespace SpawnDev.BlazorJS.Toolbox
                     opened = await OPFSWorker.Root();
                     foreach (var part in _path!) { var next = await opened.GetDirectoryHandle(part); opened.Dispose(); opened = next; }
                 }
-                // through a Promise object: its error has a name
-                await Unlocked(async () => { using var removed = (_directory ?? opened!).JSRef!.Call<Promise>("removeEntry", _writing); await removed.ThenAsync(); });
+                await Unlocked(() => (_directory ?? opened!).RemoveEntry(_writing));
             }
             catch { /* not there any more */ }
             finally { opened?.Dispose(); }

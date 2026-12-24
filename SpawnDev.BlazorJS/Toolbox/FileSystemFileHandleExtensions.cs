@@ -64,7 +64,7 @@ namespace SpawnDev.BlazorJS.Toolbox
         }
         // WORKAROUND: https://bugs.webkit.org/show_bug.cgi?id=337393, test page: https://github.com/LostBeard/safari-opfs-leftover-files. Safari's createWritable() leaves a file as big as the one written on the disk after every close(), where
         // neither the page nor the user finds it. So Write and Append go through OPFSFileWriter's worker there, with the same promise: all or nothing. False: createWritable() is right here.
-        private static Task<bool> WroteInWorker(FileSystemFileHandle file, bool append, Func<OPFSFileWriter, Task> write) => OPFSWorker.AsInteropException(async () =>
+        private static Task<bool> WroteInWorker(FileSystemFileHandle file, bool append, Func<OPFSFileWriter, Task> write) => OPFSWorker.AsJSException(async () =>
         {
             await using var writer = await OPFSFileWriter.For(file, append);
             if (writer == null) return false;

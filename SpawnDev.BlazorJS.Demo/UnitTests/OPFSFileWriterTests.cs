@@ -43,7 +43,7 @@ namespace SpawnDev.BlazorJS.Demo.UnitTests
                 using var buffer = await file.ArrayBuffer();
                 return buffer.ReadBytes();
             }
-            catch (Microsoft.JSInterop.JSException) { return null; }        // not there
+            catch (JSException e) when (e.Name == "NotFoundError") { return null; }
         }
         internal static async Task<string> Names(FileSystemDirectoryHandle folder)
         {
