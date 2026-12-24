@@ -55,13 +55,6 @@ namespace SpawnDev.BlazorJS.Toolbox
             base.Dispose(disposing);
         }
         /// <inheritdoc/>
-        public override void Close()
-        {
-            Source?.Dispose();
-            Source = null!;
-            base.Close();
-        }
-        /// <inheritdoc/>
         public override long Seek(long offset, SeekOrigin origin)
         {
             switch (origin)
