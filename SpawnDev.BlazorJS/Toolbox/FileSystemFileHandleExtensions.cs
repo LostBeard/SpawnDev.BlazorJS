@@ -75,8 +75,8 @@ namespace SpawnDev.BlazorJS.Toolbox
         private static Task<bool> WroteInWorker(FileSystemFileHandle file, bool append, object? data) => WroteInWorker(file, append, writer => writer.WriteAny(data, writer.Length));
         private static Task<bool> WroteInWorker(FileSystemFileHandle file, bool append, FileSystemWriteOptions data) => WroteInWorker(file, append, writer => data.Type switch
         {
-            "write" => writer.WriteAny(data.Data?.Value, data.Position ?? writer.Length),
-            "truncate" => writer.SetLength(data.Size ?? throw new ArgumentException("truncate needs a Size")),
+            "write" => writer.WriteAny(data.Data?.Value, (long?)data.Position ?? writer.Length),
+            "truncate" => writer.SetLength((long?)data.Size ?? throw new ArgumentException("truncate needs a Size")),
             "seek" => Task.CompletedTask,
             _ => throw new ArgumentException($"A write of the type {data.Type ?? "null"} is not known"),
         });

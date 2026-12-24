@@ -139,7 +139,7 @@ namespace SpawnDev.BlazorJS.Toolbox
             if (length == 0) return;
             try
             {
-                if (_worker == null) await _stream!.Write(new FileSystemWriteOptions { Type = "write", Data = data, Position = position });
+                if (_worker == null) await _stream!.Write(new FileSystemWriteOptions { Type = "write", Data = data, Position = (ulong)position });
                 else await OPFSWorker.Write(_worker, _key, _name, data, position, own);
             }
             catch (Exception e) { _failed ??= e; throw; }
@@ -151,7 +151,7 @@ namespace SpawnDev.BlazorJS.Toolbox
         {
             ArgumentOutOfRangeException.ThrowIfNegative(length);
             ObjectDisposedException.ThrowIf(_ended, this);
-            try { if (_worker == null) await _stream!.Truncate(length); else await Ask("length", length); }
+            try { if (_worker == null) await _stream!.Truncate((ulong)length); else await Ask("length", length); }
             catch (Exception e) { _failed ??= e; throw; }
             Length = length;
         }
