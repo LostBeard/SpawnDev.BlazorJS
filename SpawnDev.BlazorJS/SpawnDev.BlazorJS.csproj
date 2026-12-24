@@ -5,8 +5,8 @@
 		<LangVersion>latest</LangVersion>
 		<Nullable>enable</Nullable>
 		<ImplicitUsings>enable</ImplicitUsings>
-		<Version>3.5.36</Version>
-		<PackageReleaseNotes>v3.5.35 - Web Bluetooth: discovery overloads without a UUID, numeric UUID aliases, included services, service data filters, advertisement name / appearance. Full history: CHANGELOG.md</PackageReleaseNotes>
+		<Version>3.5.37</Version>
+		<PackageReleaseNotes>v3.5.37 - Safari: files written through FileSystemFileHandle leave no copies on the disk; OPFSFileWriter, OPFSFile. Full history: CHANGELOG.md</PackageReleaseNotes>
 		<GeneratePackageOnBuild>True</GeneratePackageOnBuild>
 		<GenerateDocumentationFile>true</GenerateDocumentationFile>
 		<EmbedAllSources>true</EmbedAllSources>

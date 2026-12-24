@@ -15,6 +15,17 @@ namespace SpawnDev.BlazorJS.Demo.UnitTests
     {
         static BlazorJSRuntime JS => BlazorJSRuntime.JS;
 
+        class CountingBlobStream(Blob blob) : BlobStream(blob)
+        {
+            public int Times;
+            protected override void Dispose(bool disposing) { if (disposing && !IsDisposed) Times++; base.Dispose(disposing); }
+        }
+        class CountingArrayBufferStream(ArrayBuffer buffer) : ArrayBufferStream(buffer)
+        {
+            public int Times;
+            protected override void Dispose(bool disposing) { if (disposing && !IsDisposed) Times++; base.Dispose(disposing); }
+        }
+
         // The lock of a worker that ended goes a moment later
         static async Task<OPFSFile> OpenFreed(FileSystemDirectoryHandle folder, string name)
         {
@@ -251,6 +262,15 @@ namespace SpawnDev.BlazorJS.Demo.UnitTests
                     Same(await OPFSFileWriterTests.Read(folder, "s"), all.Concat(all[..50]).ToArray(), "continued");
                     using (var w = await FileSystemHandleWritableStream.Create(file)) { await w.WriteAsync(all.AsMemory(0, 100)); await w.AbortAsync(); }
                     Same(await OPFSFileWriterTests.Read(folder, "s"), all.Concat(all[..50]).ToArray(), "after giving up");
+                    // Close() did nothing until 3.0.22: what only it closes, as a StreamWriter does, was never written
+                    var text = new string('x', 20_000) + "end";
+                    var stream = await FileSystemHandleWritableStream.Create(file);
+                    await using (var w = new StreamWriter(stream, leaveOpen: false)) await w.WriteAsync(text);
+                    await stream.CloseAsync();      // waits for what the StreamWriter's Close() has started
+                    Same(await OPFSFileWriterTests.Read(folder, "s"), System.Text.Encoding.UTF8.GetBytes(text), "written by a StreamWriter");
+                    using (var w = await FileSystemHandleWritableStream.Create(file)) await w.WriteAsync(all.AsMemory(0, 5000));
+                    for (int i = 0; i < 200 && (await OPFSFileWriterTests.Read(folder, "s"))?.Length != 5000; i++) await Task.Delay(10);
+                    Same(await OPFSFileWriterTests.Read(folder, "s"), all[..5000], "a plain using");
                     if (worker)
                     {
                         // the worker has ended in the middle: the page removes the unfinished file itself
@@ -263,6 +283,25 @@ namespace SpawnDev.BlazorJS.Demo.UnitTests
                     if (await Names(folder) != "s") throw new Exception("left behind: " + await Names(folder));
                 }));
             }
+
+            await testAsync("Streams: every way to close one reaches Dispose(bool) of a derived class, once", async () =>
+            {
+                foreach (var way in new[] { "Dispose", "DisposeAsync", "Close", "all three" })
+                {
+                    using var blob = new Blob(new[] { new byte[] { 1, 2, 3 } });
+                    var one = new CountingBlobStream(blob);
+                    using var array = new ArrayBuffer(8);
+                    var other = new CountingArrayBufferStream(array);
+                    foreach (Stream stream in new Stream[] { one, other })
+                    {
+                        if (way is "Dispose" or "all three") stream.Dispose();
+                        if (way is "DisposeAsync" or "all three") await stream.DisposeAsync();
+                        if (way is "Close" or "all three") stream.Close();
+                    }
+                    if (one.Times != 1 || !one.IsDisposed) throw new Exception($"BlobStream, {way}: cleaned up {one.Times} times, IsDisposed {one.IsDisposed}");
+                    if (other.Times != 1 || !other.IsDisposed) throw new Exception($"ArrayBufferStream, {way}: cleaned up {other.Times} times, IsDisposed {other.IsDisposed}");
+                }
+            });
 
             // With createWritable every browser has its own way: Chrome creates the file again, Firefox says NotFoundError
             await testAsync("Write and Append with the worker, as in Safari: a file that was removed is not created again", async () =>

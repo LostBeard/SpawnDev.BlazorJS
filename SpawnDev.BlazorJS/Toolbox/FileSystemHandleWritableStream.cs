@@ -156,6 +156,10 @@ namespace SpawnDev.BlazorJS.Toolbox
         /// <inheritdoc/>
         public override async Task WriteAsync(byte[] buffer, int offset, int count, CancellationToken cancellationToken)
         {
+            try { await WriteBytes(buffer, offset, count); } catch { _writeFailed = true; throw; }
+        }
+        private async Task WriteBytes(byte[] buffer, int offset, int count)
+        {
             if (InWorker != null)
             {
                 await OPFSWorker.AsJSException(() => InWorker.Write(new ReadOnlyMemory<byte>(buffer, offset, count), _Position));
@@ -198,6 +202,10 @@ namespace SpawnDev.BlazorJS.Toolbox
         /// <exception cref="Exception"></exception>
         public async Task WriteAsync(Uint8Array buffer, CancellationToken cancellationToken)
         {
+            try { await WriteArray(buffer); } catch { _writeFailed = true; throw; }
+        }
+        private async Task WriteArray(Uint8Array buffer)
+        {
             if (InWorker != null)
             {
                 await OPFSWorker.AsJSException(() => InWorker.Write(buffer, _Position));
@@ -238,18 +246,26 @@ namespace SpawnDev.BlazorJS.Toolbox
         /// <exception cref="NotSupportedException"></exception>
         public override void WriteUint8Array(Uint8Array data)
             => throw new NotSupportedException($"{nameof(FileSystemHandleWritableStream)}.WriteUint8Array not supported (the OPFS/disk write is async). Use WriteUint8ArrayAsync.");
-        bool _committed = false;
+        // The end of the file: the commit, or giving up. Everything that closes this stream waits for this one
+        Task? _closing;
+        bool _closingFailedAndSaidSo, _writeFailed;
         /// <summary>
         /// Flushes and commits the file to disk, AWAITING the underlying OPFS/disk <c>close()</c> Promise -
         /// which is what actually writes the buffered bytes. Prefer this (or <c>await using</c>) over a plain
         /// <c>using</c>: the synchronous <see cref="Dispose(bool)"/> cannot await the async commit, so a plain
         /// <c>using</c> can return before the file is written (browser-timing dependent - a subsequent read can
-        /// see an empty/short file, notably on Firefox). Idempotent.
+        /// see an empty/short file, notably on Firefox). Idempotent: a second call waits for the same commit, also when
+        /// <c>Close()</c> or <c>Dispose()</c> has started it, and an error of the commit is thrown once.
         /// </summary>
         public async Task CloseAsync()
         {
-            if (_committed) return;
-            _committed = true;
+            _closing ??= Commit();
+            try { await _closing.ConfigureAwait(false); }
+            catch when (_closingFailedAndSaidSo) { }
+            catch { _closingFailedAndSaidSo = true; throw; }
+        }
+        private async Task Commit()
+        {
             if (InWorker != null)
             {
                 var writer = InWorker;
@@ -278,12 +294,11 @@ namespace SpawnDev.BlazorJS.Toolbox
         /// <c>QuotaExceededError</c> mid-copy). Committing on failure would persist a partial/garbage file, and -
         /// worse - a stream left neither closed nor aborted leaks the temporary swap file <c>createWritable()</c>
         /// allocated until JS garbage collection; under a retry loop that compounds into a runaway that exhausts
-        /// origin storage. Idempotent, and marks the stream committed so no later close/abort runs.
+        /// origin storage. Idempotent, and no later close/abort runs. Does nothing when the stream is closed already.
         /// </summary>
-        public async Task AbortAsync()
+        public Task AbortAsync() => _closing != null ? Task.CompletedTask : _closing = Abort();
+        private async Task Abort()
         {
-            if (_committed) return;
-            _committed = true;
             if (InWorker != null)
             {
                 var writer = InWorker;
@@ -313,8 +328,9 @@ namespace SpawnDev.BlazorJS.Toolbox
         /// </summary>
         public override async ValueTask DisposeAsync()
         {
-            await CloseAsync().ConfigureAwait(false);
-            Dispose();
+            try { await CloseAsync().ConfigureAwait(false); }
+            catch when (_writeFailed) { }      // the write has told its caller; this error must not take its place
+            finally { Dispose(); }
         }
         ///<inheritdoc/>
         /// <remarks>
@@ -325,27 +341,8 @@ namespace SpawnDev.BlazorJS.Toolbox
         /// </remarks>
         protected override void Dispose(bool disposing)
         {
-            if (_committed)
-            {
-                base.Dispose(disposing);
-                return;
-            }
-            if (Writer != null)
-            {
-                Writer.ReleaseLock();
-                Writer.Dispose();
-                Writer = null!;
-            }
-            _ = CommitUnwatched(InWorker);
-            InWorker = null;
-            FSStream?.Close();   // fire-and-forget: commit NOT awaited - see the remarks / use DisposeAsync
-            FSStream?.Dispose();
-            FSStream = null!;
+            _closing ??= Commit();   // NOT awaited: see the remarks / use DisposeAsync
             base.Dispose(disposing);
-        }
-        private static async Task CommitUnwatched(OPFSFileWriter? writer)
-        {
-            if (writer != null) try { await writer.CloseAsync(); } catch { /* nobody waits for it */ }
         }
     }
 }

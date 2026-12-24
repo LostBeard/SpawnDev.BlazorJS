@@ -1,6 +1,6 @@
 ﻿# Changelog
 
-## Unreleased
+## 3.5.37 - 2026-12-24
 
 - **Fixed: in Safari every file written with `Write`, `WriteJSON`, `Append` or `FileSystemHandleWritableStream` left a second file as big as itself on the disk,** also when only a few bytes were appended (measured by Lore with 200 MB in
   Safari 27.2: one more copy for each `close()`). Neither the page nor the user finds these files, and they stay after the file was removed and Safari was ended ([WebKit bug 337393](https://bugs.webkit.org/show_bug.cgi?id=337393), [test page and measurements](https://github.com/LostBeard/safari-opfs-leftover-files), found by Lore). They write in a small worker there now,
@@ -11,6 +11,8 @@
   Parallel of SpawnDev.SpawnJS 3.0.21.
 - **New: `OPFSFile`, a file that is read and written in place,** at any position, in every browser: `Open(directory, name, length)`, `Write`, `Read`, `SetLength`, `Flush`, `CloseAsync`. It uses a sync access handle in a small worker and never
   `createWritable()`, which copies the whole file for each change. Parallel of SpawnDev.SpawnJS 3.0.22.
+- **Fixed: `FileSystemHandleWritableStream.CloseAsync` did not wait when `Close()` had started to write the file,** as a `StreamWriter` does at its end: it returned before the file was there. An error of the commit reaches
+  `CloseAsync` or `await using` now, and after a write that failed, `await using` leaves the error of the write alone. Parallel of SpawnDev.SpawnJS 3.0.22.
 - `Tools/browser_tests.mjs` runs the Demo's test page in the real Safari, on a Mac (and in Firefox and Chrome): Playwright's WebKit is not Safari.
 
 ## 3.5.36 - 2026-12-24
