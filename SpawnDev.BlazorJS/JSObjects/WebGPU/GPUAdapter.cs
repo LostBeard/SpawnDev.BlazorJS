@@ -22,8 +22,9 @@ namespace SpawnDev.BlazorJS.JSObjects
         public GPUSupportedFeatures Features => JSRef!.Get<GPUSupportedFeatures>("features");
         /// <summary>
         /// A boolean value. Returns true if the adapter is a fallback adapter, and false if not.<br/>
+        /// Read from the adapter's info, where the specification has it now, or from the adapter itself, where older browsers have it.
         /// </summary>
-        public bool IsFallbackAdapter => JSRef!.Get<bool>("isFallbackAdapter");
+        public bool IsFallbackAdapter => JSRef!.Get<bool?>("info?.isFallbackAdapter") ?? JSRef!.Get<bool?>("isFallbackAdapter") ?? false;
         /// <summary>
         /// A GPUAdapterInfo object containing identifying information about the adapter.
         /// </summary>

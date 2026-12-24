@@ -11,6 +11,68 @@ namespace SpawnDev.BlazorJS.Demo.UnitTests
             JS = js;
         }
 
+        /// <summary>
+        /// Safari 27 writes the whole buffer under a view (found by Lore on real Safari, 2026-12-24, in SpawnJS; the parallel is there). This browser is made to do the same for the test.
+        /// </summary>
+        [TestMethod]
+        public async Task WritingAPartOfABufferWritesThatPartOnlyTest()
+        {
+            const string likeSafari = "(() => { const all = d => ArrayBuffer.isView(d) ? d.buffer : d && d.type === 'write' && ArrayBuffer.isView(d.data) ? { ...d, data: d.data.buffer } : d;"
+                + " const undo = [FileSystemWritableFileStream, WritableStreamDefaultWriter].map(t => { const p = t.prototype, w = p.write; p.write = function (d) { return w.call(this, all(d)); }; return () => { p.write = w; }; });"
+                + " self.__asBefore = () => { undo.forEach(u => u()); delete self.__asBefore; }; })()";
+            var all = new byte[1000]; for (int i = 0; i < all.Length; i++) all[i] = (byte)(i % 251);
+            using var storage = JS.Get<StorageManager>("navigator.storage");
+            using var root = await storage.GetDirectory();
+            foreach (bool safari in new[] { false, true })
+            {
+                if (safari) JS.CallVoid("eval", likeSafari);
+                try
+                {
+                    using var whole = new Uint8Array(all);
+                    using var part = whole.SubArray(100, 300);
+                    using var buffer = whole.Buffer;
+                    using var view = new DataView(buffer, 100, 200);
+                    async Task Check(string what, byte[] want, Func<FileSystemFileHandle, Task> write)
+                    {
+                        const string name = "_test_part_of_a_buffer";
+                        using var file = await root.GetFileHandle(name, true);
+                        try
+                        {
+                            await write(file);
+                            using var stored = await file.GetFile();
+                            using var bytes = await stored.ArrayBuffer();
+                            var got = bytes.ReadBytes();
+                            if (!got.AsSpan().SequenceEqual(want)) throw new Exception($"{what}{(safari ? ", as in Safari" : "")}: {got.Length} bytes in the file, {want.Length} expected");
+                        }
+                        finally { await root.RemoveEntry(name); }
+                    }
+                    Func<FileSystemFileHandle, Task> Stream(Func<FileSystemWritableFileStream, Task> write) => async file => { using var w = await file.CreateWritable(); await write(w); await w.Close(); };
+                    var want = all[100..300];
+                    await Check("a whole array", all, Stream(w => w.Write(whole)));
+                    await Check("a part", want, Stream(w => w.Write(part)));
+                    await Check("a DataView of a part", want, Stream(w => w.Write(view)));
+                    await Check("options with a part", want, Stream(w => w.Write(new FileSystemWriteOptions { Type = "write", Data = part, Position = 0 })));
+                    await Check("a byte[]", want, Stream(w => w.Write(want)));
+                    await Check("FileSystemHandleWritableStream", all[100..600], async file =>
+                    {
+                        using var w = await SpawnDev.BlazorJS.Toolbox.FileSystemHandleWritableStream.Create(file);
+                        await w.WriteAsync(part, default);
+                        using var next = whole.SubArray(300, 600);
+                        await w.WriteAsync(next, default);
+                        await w.CloseAsync();
+                    });
+                    await Check("FileSystemHandleWritableStream, .NET bytes", all[100..600], async file =>
+                    {
+                        using var w = await SpawnDev.BlazorJS.Toolbox.FileSystemHandleWritableStream.Create(file);
+                        await w.WriteAsync(all, 100, 200, default);
+                        await w.WriteAsync(all, 300, 300, default);
+                        await w.CloseAsync();
+                    });
+                }
+                finally { if (safari) JS.CallVoid("__asBefore"); }
+            }
+        }
+
         [TestMethod]
         public async Task FileSystemDirectoryHandleEntriesListTest()
         {

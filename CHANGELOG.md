@@ -5,6 +5,15 @@
 - **Fix: `TypedArray.Write` / `Read` with a range outside the array** (a negative offset, or more elements than the .NET array has from `srcOffset` on)
   throw `IndexOutOfRangeException`, as documented by the code. The exception was created but not thrown; such a call failed later with another exception
   (`ArgumentOutOfRangeException` or a JS `RangeError`). Parallel of SpawnDev.SpawnJS 3.0.17. Test `TypedArrayRangesOutsideThrowTest`.
+- **Fix: calling a callable object whose prototype was replaced threw `apply is not a function`** (functions made with
+  `Object.setPrototypeOf(fn, SomeClass.prototype)`, as Transformers.js does for its pipelines and tokenizers). Parallel of SpawnDev.SpawnJS 3.0.18.
+  Test `CallableObjectWithReplacedPrototypeTest`.
+- **`GPUAdapterInfo.IsFallbackAdapter`, and `GPUAdapter.IsFallbackAdapter` works in current browsers.** The specification moved the property from the adapter
+  to its info; the adapter's property reads both places. Test `GPUAdapterIsFallbackAdapterTest`.
+- **Fix: in Safari a view of a part of a buffer stored the whole buffer.** Safari's `FileSystemWritableFileStream.write` writes all bytes under a typed array or `DataView`.
+  `FileSystemWritableFileStream.Write` and `FileSystemHandleWritableStream` hand such a view over as a copy of its own bytes now. The latter wrote .NET bytes as a view of the
+  program's memory, so all of that memory went into the file. Whoever calls `GetWriter()` on such a stream has to do that themselves. Parallel of SpawnDev.SpawnJS 3.0.20
+  (found by Lore). Test `WritingAPartOfABufferWritesThatPartOnlyTest`.
 
 ## 3.5.35 - 2026-12-18
 

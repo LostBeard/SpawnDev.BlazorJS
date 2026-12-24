@@ -40,6 +40,26 @@ namespace SpawnDev.BlazorJS.Demo.UnitTests
             if (typedArray.Read(14, tail, 2, 2) != 2 || !tail.SequenceEqual(new byte[] { 0, 0, 3, 4 })) throw new Exception("range up to the end");
         }
 
+        /// <summary>
+        /// A callable object that is no Function: its prototype was replaced, as Transformers.js does for its pipelines. It has no apply.
+        /// </summary>
+        [TestMethod]
+        public void CallableObjectWithReplacedPrototypeTest()
+        {
+            JS.CallVoid("eval", "globalThis.__callable = { greeter: Object.setPrototypeOf(function (what) { return what + '!'; }, (class { hi() { return 'hi'; } }).prototype) }");
+            try
+            {
+                var called = JS.Call<string>("__callable.greeter", "hello");
+                if (called != "hello!") throw new Exception($"calling the object: {called}");
+                var member = JS.Call<string>("__callable.greeter.hi");
+                if (member != "hi") throw new Exception($"calling its member: {member}");
+            }
+            finally
+            {
+                JS.Delete("__callable");
+            }
+        }
+
         [TestMethod]
         public void Int8ArrayTest()
         {

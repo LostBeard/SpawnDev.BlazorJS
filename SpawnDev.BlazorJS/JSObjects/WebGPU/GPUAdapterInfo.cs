@@ -34,6 +34,11 @@ namespace SpawnDev.BlazorJS.JSObjects
         /// </summary>
         public string Vendor => JSRef!.Get<string>("vendor");
         /// <summary>
+        /// True if the adapter is a fallback adapter: a software implementation, or one with significantly less performance than the others.<br/>
+        /// False as well in browsers that do not have the property here; <see cref="GPUAdapter.IsFallbackAdapter"/> reads the older place too.
+        /// </summary>
+        public bool IsFallbackAdapter => JSRef!.Get<bool?>("isFallbackAdapter") ?? false;
+        /// <summary>
         /// The maximum supported subgroup size for the GPUAdapter.
         /// </summary>
         public int SubgroupMaxSize => JSRef!.Get<int>("subgroupMaxSize");

@@ -55,6 +55,29 @@ namespace SpawnDev.BlazorJS.Demo.UnitTests
         }
 
         /// <summary>
+        /// The specification moved isFallbackAdapter from the adapter to its info: new browsers have it only there, older ones only on the adapter.
+        /// </summary>
+        [TestMethod]
+        public void GPUAdapterIsFallbackAdapterTest()
+        {
+            foreach (var (json, adapter, info) in new[]
+            {
+                ("{\"info\":{\"isFallbackAdapter\":true}}", true, true),
+                ("{\"info\":{\"isFallbackAdapter\":false}}", false, false),
+                ("{\"info\":{},\"isFallbackAdapter\":true}", true, false),
+                ("{\"isFallbackAdapter\":true}", true, (bool?)null),
+                ("{\"info\":{}}", false, false),
+            })
+            {
+                using var a = JS.Call<GPUAdapter>("JSON.parse", json);
+                if (a.IsFallbackAdapter != adapter) throw new Exception($"GPUAdapter.IsFallbackAdapter is {a.IsFallbackAdapter}: {json}");
+                if (info == null) continue;
+                using var i = a.Info;
+                if (i.IsFallbackAdapter != info) throw new Exception($"GPUAdapterInfo.IsFallbackAdapter is {i.IsFallbackAdapter}: {json}");
+            }
+        }
+
+        /// <summary>
         /// WebGPU spells the member "flipY". The wrapper property was named Flip, so it serialized as "flip", which
         /// copyExternalImageToTexture silently ignores: a requested flip never happened. Both FlipY and the obsolete
         /// Flip alias must reach JavaScript as "flipY", and "flip" must never be written.

@@ -66,7 +66,8 @@
             if (obj === void 0 || obj === null) throw new Error('obj null or undefined');
             var { target, parent, shortCircuit } = this.pathObjectInfo(obj, key);
             if (shortCircuit) return;
-            return target.apply(parent, args);
+            // Reflect.apply: a callable object whose prototype was replaced (Transformers.js pipelines) has no apply
+            return Reflect.apply(target, parent, args ?? []);
         }
         // returns any
         ObjectPropertyNew(obj, key, args) {
@@ -244,7 +245,7 @@
         }
         // returns any
         ObjectCall(obj, args) {
-            return obj.apply(null, args);
+            return Reflect.apply(obj, null, args ?? []);
         }
         // returns any
         ObjectNew(obj, args) {

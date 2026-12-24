@@ -21,6 +21,7 @@
 | `Description` | `string` | get | A human-readable string describing the adapter. Returns an empty string if it is not available. |
 | `Device` | `string` | get | A vendor-specific identifier for the adapter. Returns an empty string if it is not available. |
 | `Vendor` | `string` | get | The name of the adapter vendor. Returns an empty string if it is not available. |
+| `IsFallbackAdapter` | `bool` | get | True if the adapter is a fallback adapter (a software implementation, for example). False as well in browsers that do not have the property here; `GPUAdapter.IsFallbackAdapter` reads the older place too. |
 | `SubgroupMaxSize` | `int` | get | The maximum supported subgroup size for the GPUAdapter. |
 | `SubgroupMinSize` | `int` | get | The minimum supported subgroup size for the GPUAdapter. |
 
